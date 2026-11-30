@@ -130,6 +130,7 @@ const migrations: string[] = [
      ELSE 'No reply'
    END
    WHERE status = 'Follow Up';`,
+  `CREATE INDEX contacts_by_status_and_status_change ON contacts (status, status_changed_at);`,
 ];
 
 export function migrate(database: DatabaseSync): void {

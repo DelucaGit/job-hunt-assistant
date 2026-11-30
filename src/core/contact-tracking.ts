@@ -71,7 +71,7 @@ export function createContactTracking(storage: Storage, clock: Clock): ContactTr
         .listContactsLastActiveBefore(untouchedContactStatuses, untouchedNewContactCutoff(now))
         .forEach(removeAndSuppress);
       storage
-        .listContactsLastActiveBefore(unansweredContactStatuses, unansweredContactCutoff(now))
+        .listContactsStatusChangedBefore(unansweredContactStatuses, unansweredContactCutoff(now))
         .forEach((contact) => storage.deleteContactResearchAndPastedProfile(contact.id));
     },
 

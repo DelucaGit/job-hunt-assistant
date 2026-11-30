@@ -60,6 +60,23 @@ test("six-month retention removes Contact Research and Pasted Profile but keeps 
   expect(core.sentMessages(anna.id).map((message) => message.body)).toEqual(["Hi Anna"]);
 });
 
+test("six months without reply count from the last Sent Message, not from later drafts or Pasted Profiles", async () => {
+  const { core, clock, contactNamed } = await coreWithAnnaAndBo();
+  const anna = contactNamed("Anna Andersson");
+  await core.generateMessageDraft(anna.id);
+  core.markSent(anna.id, { subject: "Frontend developer", body: "Hi Anna" });
+
+  clock.advanceDays(150);
+  await core.runDaily();
+  await core.generateMessageDraft(anna.id);
+  core.savePastedProfile(anna.id, "Anna has recruited developers for ten years.");
+  clock.advanceDays(35);
+  await core.runDaily();
+
+  expect(contactNamed("Anna Andersson").research).toEqual([]);
+  expect(core.pastedProfile(anna.id)).toBeNull();
+});
+
 test("Replied Contacts are never deleted by retention", async () => {
   const { core, clock, contactNamed } = await coreWithAnnaAndBo();
   const anna = contactNamed("Anna Andersson");

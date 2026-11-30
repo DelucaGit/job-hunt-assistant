@@ -326,6 +326,10 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     `SELECT ${contactColumns} FROM contacts
      WHERE status IN (SELECT value FROM json_each(:statuses)) AND last_activity_at < :before`,
   );
+  const selectContactsStatusChangedBefore = database.prepare(
+    `SELECT ${contactColumns} FROM contacts
+     WHERE status IN (SELECT value FROM json_each(:statuses)) AND status_changed_at < :before`,
+  );
   const deleteResearchOf = database.prepare("DELETE FROM contact_research WHERE contact_id = :contactId");
   const insertSuppressionMarker = database.prepare(
     "INSERT OR IGNORE INTO suppression_markers (marker) VALUES (:marker)",
@@ -554,6 +558,14 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     listContactsLastActiveBefore(statuses: ContactStatus[], before: string) {
       const rows = selectContactsLastActiveBefore.all({ statuses: JSON.stringify(statuses), before }) as ContactRow[];
+      return rows.length === 0 ? [] : withJobAds(rows);
+    },
+
+    listContactsStatusChangedBefore(statuses: ContactStatus[], before: string) {
+      const rows = selectContactsStatusChangedBefore.all({
+        statuses: JSON.stringify(statuses),
+        before,
+      }) as ContactRow[];
       return rows.length === 0 ? [] : withJobAds(rows);
     },
 
