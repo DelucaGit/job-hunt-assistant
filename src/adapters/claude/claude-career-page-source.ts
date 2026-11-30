@@ -35,17 +35,17 @@ type CareerPageJobAd = z.infer<typeof CareerPageJobAdsSchema>["jobAds"][number];
 
 function careerPagePrompt(company: TargetCompany, targetProfile: TargetProfile): string {
   const locations = targetProfile.locations.map((location) => location.name).join(", ") || "Växjö";
-  return `Read the public career page of this company and list its open vacancies for software developers.
+  return `Read the public career page of this company and list its open job ads for software developers.
 
 Company: ${company.name}
 Location: ${company.location ?? "not given"}
 
 Find the company's own career page or the job board it links to (for example Teamtailor, Jobylon or ReachMee).
-Only list vacancies that are open now and fit these roles: ${targetProfile.roles.join("; ")}.
-Only list vacancies in Sweden: in or near ${locations}${targetProfile.includeRemote ? ", or remote" : ""}.
-Each vacancy needs the URL of its own page. Copy the title as written. Give dates as YYYY-MM-DD when the page shows them, otherwise null.
-Fill contactPersons only with people the vacancy itself names as contacts; otherwise leave it empty.
-Return an empty list when the company has no such vacancy or no public career page.`;
+Only list job ads that are open now and fit these roles: ${targetProfile.roles.join("; ")}.
+Only list job ads in Sweden: in or near ${locations}${targetProfile.includeRemote ? ", or remote" : ""}.
+Each job ad needs the URL of its own page. Copy the title as written. Give dates as YYYY-MM-DD when the page shows them, otherwise null.
+Fill contactPersons only with people the job ad itself names as contacts; otherwise leave it empty.
+Return an empty list when the company has no such job ad or no public career page.`;
 }
 
 function webPageOrNull(url: string | null): string | null {

@@ -14,7 +14,7 @@ import type {
 import { assertStatusChangeAllowed, belongsInTabs, dueFollowUpReason, statusChangesFor } from "./contact-status";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
-import { hasExpired, isSameVacancy, keptAndMergedVersions } from "./job-ad";
+import { hasPassedClosingDate, isDuplicateJobAd, keptAndMergedVersions } from "./job-ad";
 import type { FoundJobAd, JobAd, OrphanAd, StoredJobAd } from "./job-ad";
 import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 import { createRanking } from "./ranking";
@@ -196,8 +196,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return kept === null || kept.closedAt !== null ? null : kept;
   }
 
-  function mergeWithSameVacancy(saved: StoredJobAd): StoredJobAd {
-    const twin = storage.listOpenJobAds().find((other) => other.id !== saved.id && isSameVacancy(other, saved));
+  function mergeDuplicateJobAd(saved: StoredJobAd): StoredJobAd {
+    const twin = storage.listOpenJobAds().find((other) => other.id !== saved.id && isDuplicateJobAd(other, saved));
     if (twin === undefined) return saved;
     const [kept, merged] = keptAndMergedVersions(twin, saved);
     storage.mergeJobAd(merged.id, kept.id);
@@ -208,7 +208,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     const saved = storage.saveFoundJobAd(foundJobAd, seenAt);
     const open = openVersionOf(saved);
     if (open === null) return null;
-    return open.id === saved.id ? mergeWithSameVacancy(saved) : open;
+    return open.id === saved.id ? mergeDuplicateJobAd(saved) : open;
   }
 
   function isSuppressedAt(person: IdentifiedContactPerson, employerName: string): boolean {
@@ -233,11 +233,11 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   async function closeEndedJobAds(seenAt: string): Promise<void> {
     const now = clock.now();
     const open = storage.listOpenJobAds();
-    const expired = open.filter((jobAd) => hasExpired(jobAd, now));
-    const unseen = open.filter((jobAd) => jobAd.lastSeenAt !== seenAt && !hasExpired(jobAd, now));
+    const pastClosingDate = open.filter((jobAd) => hasPassedClosingDate(jobAd, now));
+    const unseen = open.filter((jobAd) => jobAd.lastSeenAt !== seenAt && !hasPassedClosingDate(jobAd, now));
     const removed = await removedJobAds(unseen);
     storage.closeJobAds(
-      [...expired, ...removed].map((jobAd) => jobAd.id),
+      [...pastClosingDate, ...removed].map((jobAd) => jobAd.id),
       seenAt,
     );
   }

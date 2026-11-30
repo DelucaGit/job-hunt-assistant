@@ -73,7 +73,7 @@ function hasSimilarTitle(first: JobAd, second: JobAd): boolean {
   return overlapOf(firstWords, secondWords) >= minimumTitleSimilarity;
 }
 
-export function isSameVacancy(first: JobAd, second: JobAd): boolean {
+export function isDuplicateJobAd(first: JobAd, second: JobAd): boolean {
   return (
     first.source !== second.source &&
     companyKeyOf(first.employerName) === companyKeyOf(second.employerName) &&
@@ -85,6 +85,6 @@ export function keptAndMergedVersions(existing: StoredJobAd, found: StoredJobAd)
   return found.namesContactPerson && !existing.namesContactPerson ? [found, existing] : [existing, found];
 }
 
-export function hasExpired(jobAd: JobAd, now: Date): boolean {
+export function hasPassedClosingDate(jobAd: JobAd, now: Date): boolean {
   return jobAd.closesAt !== null && new Date(jobAd.closesAt).getTime() < now.getTime();
 }
