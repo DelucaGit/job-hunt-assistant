@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
+import { InvalidEmailAddressError } from "@/core";
 import type { DailyRunStatus, StatusChange } from "@/core";
 import type { FailedResult } from "./failed-result";
 
@@ -69,6 +70,20 @@ export async function changeContactStatus(contactId: number, change: StatusChang
   if (!Object.hasOwn(commands, change)) throw new Error(`Unknown status change: ${change}`);
   await commands[change](contactId);
   revalidatePath("/", "layout");
+}
+
+export type SaveEmailResult = { status: "saved" } | FailedResult;
+
+export async function saveContactEmail(contactId: number, email: string): Promise<SaveEmailResult> {
+  try {
+    sharedAppCore().saveEmail(contactId, email);
+  } catch (error) {
+    if (error instanceof InvalidEmailAddressError) return { status: "failed", message: error.message };
+    console.error("Saving the email address failed", error);
+    return { status: "failed", message: "Could not save the email address. Try again." };
+  }
+  revalidatePath("/", "layout");
+  return { status: "saved" };
 }
 
 export async function eraseContact(contactId: number): Promise<void> {

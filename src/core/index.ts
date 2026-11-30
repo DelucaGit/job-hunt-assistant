@@ -17,7 +17,7 @@ export type {
   FoundCompany,
   TargetCompany,
 } from "./company";
-export { coldContactRoles } from "./contact";
+export { coldContactRoles, InvalidEmailAddressError } from "./contact";
 export type {
   AdContact,
   ColdContact,

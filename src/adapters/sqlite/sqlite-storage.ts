@@ -317,6 +317,7 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       follow_up_reason = :followUpReason
     WHERE id = :contactId
   `);
+  const updateContactEmail = database.prepare("UPDATE contacts SET email = :email WHERE id = :contactId");
   const deleteContact = database.prepare("DELETE FROM contacts WHERE id = :contactId");
   const updateContactLastActivity = database.prepare(
     "UPDATE contacts SET last_activity_at = max(last_activity_at, :activeAt) WHERE id = :contactId",
@@ -534,6 +535,10 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     saveContactStatus(contactId: number, statusRecord: ContactStatusRecord) {
       saveStatusRecord(contactId, statusRecord);
+    },
+
+    saveContactEmail(contactId: number, email: string) {
+      updateContactEmail.run({ contactId, email });
     },
 
     deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]) {

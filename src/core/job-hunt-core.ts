@@ -35,6 +35,7 @@ export type JobHuntCore = {
   markContacted(contactId: number): void;
   markAccepted(contactId: number): Promise<MessageDraft>;
   markReplied(contactId: number): void;
+  saveEmail(contactId: number, email: string): void;
   dismiss(contactId: number): void;
   erase(contactId: number): void;
   generateMessageDraft(contactId: number): Promise<MessageDraft>;
@@ -82,6 +83,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     markReplied: contacts.markReplied,
+    saveEmail: contacts.saveEmail,
     dismiss: contacts.dismiss,
     erase: contacts.erase,
     generateMessageDraft: drafting.generate,

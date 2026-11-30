@@ -79,6 +79,16 @@ function identityKeyOf(person: ContactPerson, employerName: string): string {
   return `name:${person.name.toLowerCase()}|employer:${normalizeWhitespace(employerName).toLowerCase()}`;
 }
 
+export class InvalidEmailAddressError extends Error {}
+
+const emailAddressPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validEmailAddress(text: string): string {
+  const email = text.trim();
+  if (!emailAddressPattern.test(email)) throw new InvalidEmailAddressError(`"${email}" is not an email address.`);
+  return email;
+}
+
 export function identifyContactPerson(person: ContactPerson, employerName: string): IdentifiedContactPerson | null {
   const cleaned: ContactPerson = {
     name: normalizeWhitespace(person.name),

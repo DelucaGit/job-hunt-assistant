@@ -2,6 +2,7 @@ import { sharedAppCore } from "@/composition/shared-app-core";
 import { draftChannelFor, statusChangesFor } from "@/core";
 import type { Contact, ContactResearchFact, FollowUpReason, JobAd } from "@/core";
 import { ContactActions } from "./contact-actions";
+import { EmailAddressForm } from "./email-address-form";
 import { MessageDraftPanel } from "./message-draft-panel";
 
 type ContactWithJobAds = Contact & { jobAds?: JobAd[] };
@@ -131,6 +132,7 @@ export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
         )}
         <ContactResearchList research={contact.research} />
         <OpenProfileLink contact={contact} />
+        {contact.email === null && <EmailAddressForm contactId={contact.id} />}
       </div>
       <ContactActions
         contactId={contact.id}

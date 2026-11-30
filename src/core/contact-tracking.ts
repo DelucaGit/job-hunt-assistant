@@ -1,3 +1,4 @@
+import { validEmailAddress } from "./contact";
 import type { HistoryContact } from "./contact";
 import {
   assertStatusChangeAllowed,
@@ -23,6 +24,7 @@ export type ContactTracking = {
   markContacted(contactId: number): void;
   markAccepted(contactId: number): void;
   markReplied(contactId: number): void;
+  saveEmail(contactId: number, email: string): void;
   dismiss(contactId: number): void;
   erase(contactId: number): void;
 };
@@ -88,6 +90,12 @@ export function createContactTracking(storage: Storage, clock: Clock): ContactTr
 
     markReplied(contactId) {
       changeStatus(contactId, "Replied");
+    },
+
+    saveEmail(contactId, email) {
+      existingContact(contactId);
+      storage.saveContactEmail(contactId, validEmailAddress(email));
+      recordActivity(contactId);
     },
 
     dismiss(contactId) {
