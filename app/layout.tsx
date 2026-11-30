@@ -16,6 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header className="header">
           <h1>Job Hunt Assistant</h1>
           <nav className="settings-links" aria-label="Settings">
+            <Link href="/target-companies">Target Companies</Link>
             <Link href="/settings/target-profile">Target Profile</Link>
             <Link href="/settings/about-me">About Me</Link>
           </nav>

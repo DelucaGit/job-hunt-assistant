@@ -1,9 +1,11 @@
 import type { AboutMe } from "./about-me";
+import type { Company, CompanyOrigin, CompanyStanding, FoundCompany } from "./company";
 import type {
   AdContact,
   ContactPerson,
   ContactProfile,
   ContactStatus,
+  FoundColdContact,
   FoundContact,
   HistoryContact,
   IdentifiedFoundContact,
@@ -20,6 +22,8 @@ export interface JobAdSource {
 export interface Agent {
   findContact(jobAd: JobAd): Promise<FoundContact | null>;
   researchContact(person: ContactPerson, jobAd: JobAd): Promise<ContactProfile>;
+  findTargetCompanies(targetProfile: TargetProfile): Promise<FoundCompany[]>;
+  findColdContacts(company: Company): Promise<FoundColdContact[]>;
 }
 
 export interface MessageWriter {
@@ -33,7 +37,9 @@ export interface Clock {
 export interface Storage {
   saveFoundJobAd(jobAd: FoundJobAd, seenAt: string): JobAd;
   linkKnownContact(identityKey: string, jobAdId: number): boolean;
-  saveNewAdContact(contact: IdentifiedFoundContact, jobAdId: number, foundAt: string): void;
+  isKnownContact(identityKey: string): boolean;
+  saveNewAdContact(contact: IdentifiedFoundContact, companyName: string, jobAdId: number, foundAt: string): void;
+  saveNewColdContact(contact: IdentifiedFoundContact, companyName: string, foundAt: string): void;
   markContactSearched(jobAdId: number, searchedAt: string): void;
   countContactsWithStatus(status: ContactStatus): number;
   listOrphanAds(): OrphanAd[];
@@ -44,6 +50,12 @@ export interface Storage {
   setContactStatus(contactId: number, status: ContactStatus): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   isSuppressed(suppressionMarkers: string[]): boolean;
+  listCompanies(): Company[];
+  findCompany(companyId: number): Company | null;
+  addCompanyIfNew(company: FoundCompany, companyKey: string, origin: CompanyOrigin): void;
+  saveCompanyStanding(company: FoundCompany, companyKey: string, origin: CompanyOrigin, standing: CompanyStanding): void;
+  setCompanyStanding(companyId: number, standing: CompanyStanding): void;
+  markColdContactsSearched(companyId: number, searchedAt: string): void;
   saveMessageDraft(draft: MessageDraft): void;
   findMessageDraft(contactId: number): MessageDraft | null;
   recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus): void;

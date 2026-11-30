@@ -27,11 +27,22 @@ export type FoundContact = ContactPerson & ContactProfile;
 
 export type IdentifiedFoundContact = IdentifiedContactPerson & ContactProfile;
 
+export const coldContactRoles = ["developer manager", "tech lead", "it recruiter", "developer"] as const;
+
+export type ColdContactRole = (typeof coldContactRoles)[number];
+
+export type FoundColdContact = FoundContact & {
+  role: ColdContactRole;
+};
+
 export type Contact = FoundContact & {
   id: number;
+  companyName: string;
   status: ContactStatus;
   foundAt: string;
 };
+
+export type ColdContact = Contact;
 
 export type AdContact = Contact & {
   jobAds: JobAd[];
@@ -40,6 +51,10 @@ export type AdContact = Contact & {
 export type HistoryContact = Contact & {
   jobAds: JobAd[];
 };
+
+export function preferredColdContactsFirst(first: FoundColdContact, second: FoundColdContact): number {
+  return coldContactRoles.indexOf(first.role) - coldContactRoles.indexOf(second.role);
+}
 
 function normalizeWhitespace(text: string): string {
   return text.replace(/\s+/g, " ").trim();
