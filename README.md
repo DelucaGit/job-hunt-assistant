@@ -31,7 +31,7 @@ npm run daily-run
 
 The Daily Run fetches Job Ads from Platsbanken that match the Target Profile and stores them in `data/job-hunt.db`. Running it again updates the same Job Ads instead of adding duplicates. Set `JOB_HUNT_DB` to use another database file.
 
-It also asks the agent to read the career pages of up to five Target Companies per run, the ones read longest ago first, so every career page is read every few days. The same vacancy found on Platsbanken and on a career page (same company, similar title) appears once, as the version that names a contact person. A Job Ad whose application deadline has passed, that Platsbanken reports as removed, or whose career page answers "not found" becomes a Closed Ad: it leaves the tabs, and Contacts with no other open Job Ad move to the Cold Contacts tab.
+It also asks the agent to read the career pages of up to five Target Companies per run, the ones read longest ago first, so every career page is read every few days. The same Job Ad found on Platsbanken and on a career page (same company, similar title) appears once, as the version that names a contact person. A Job Ad whose application deadline has passed, that Platsbanken reports as removed, or whose career page answers "not found" becomes a Closed Ad: it leaves the tabs, and Contacts with no other open Job Ad move to the Cold Contacts tab.
 
 ## Target Companies and Cold Contacts
 
