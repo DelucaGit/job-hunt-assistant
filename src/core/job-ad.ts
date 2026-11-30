@@ -7,7 +7,10 @@ export type FoundJobAd = {
   sourceId: string;
   title: string;
   employerName: string;
+  employerOrganizationNumber: string | null;
   location: string | null;
+  remote: boolean;
+  requiresExperience: boolean | null;
   adUrl: string;
   applyUrl: string;
   publishedAt: string;
