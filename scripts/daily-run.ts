@@ -4,7 +4,7 @@ async function main(): Promise<void> {
   const { core, close } = openAppCore();
   try {
     const result = await core.runDaily();
-    console.log(`Daily Run finished: ${result.jobAdsFound} Job Ads found.`);
+    console.log(`Daily Run finished: ${result.jobAdsFound} Job Ads found, ${result.contactsAdded} new Contacts.`);
   } finally {
     close();
   }
