@@ -38,7 +38,8 @@ import {
   untouchedNewContactCutoff,
 } from "./retention";
 import { suppressionMarkersOf } from "./suppression";
-import type { TargetProfile } from "./target-profile";
+import { parseTargetProfile } from "./target-profile";
+import type { TargetProfile, TargetProfileInput } from "./target-profile";
 
 const maximumNewContactsPerDailyRun = 10;
 const maximumNewContactsWaiting = 30;
@@ -81,7 +82,7 @@ export type JobHuntCore = {
   pastedProfile(contactId: number): string | null;
   savePastedProfile(contactId: number, text: string): void;
   targetProfile(): TargetProfile;
-  editTargetProfile(targetProfile: TargetProfile): void;
+  editTargetProfile(input: TargetProfileInput): void;
   aboutMe(): AboutMe;
   editAboutMe(aboutMe: AboutMe): void;
   targetCompanies(): TargetCompany[];
@@ -633,8 +634,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
     targetProfile: currentTargetProfile,
 
-    editTargetProfile(targetProfile) {
-      storage.saveTargetProfile(targetProfile);
+    editTargetProfile(input) {
+      storage.saveTargetProfile(parseTargetProfile(input));
     },
 
     aboutMe: currentAboutMe,

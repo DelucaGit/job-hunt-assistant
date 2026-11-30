@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
+import { locationSeparator, locationsAsText } from "@/core";
 import type { TargetProfile } from "@/core";
 import { saveTargetProfile } from "../actions";
 import type { SaveState } from "../actions";
-import { locationSeparator, locationsAsText } from "../form-format";
 import { SaveStatus } from "../save-status";
 
 const initialState: SaveState = { status: "idle" };

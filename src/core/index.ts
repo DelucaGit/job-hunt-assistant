@@ -51,5 +51,11 @@ export type {
 } from "./message-draft";
 export type { VoiceExample } from "./voice";
 export type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
-export { employerTypes, seniorities } from "./target-profile";
-export type { EmployerType, Seniority, TargetLocation, TargetProfile } from "./target-profile";
+export {
+  employerTypes,
+  InvalidTargetProfileError,
+  locationSeparator,
+  locationsAsText,
+  seniorities,
+} from "./target-profile";
+export type { EmployerType, Seniority, TargetLocation, TargetProfile, TargetProfileInput } from "./target-profile";
