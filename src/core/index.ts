@@ -8,7 +8,9 @@ export type {
   DailyRunStatus,
   ScheduledDailyRunOutcome,
 } from "./daily-run";
-export type { AdContact, Contact, ContactPerson, ContactStatus, IdentifiedContactPerson } from "./contact";
+export type { AdContact, Contact, ContactPerson, ContactStatus, HistoryContact, IdentifiedContactPerson } from "./contact";
+export { allowedStatusChanges } from "./contact-status";
+export type { StatusChange } from "./contact-status";
 export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
 export type { Clock, JobAdSource, Storage } from "./ports";
 export { employerTypes, seniorities } from "./target-profile";

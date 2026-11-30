@@ -229,3 +229,27 @@ a {
 .save-status-failed {
   color: var(--danger);
 }
+
+.contact-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contact-actions form {
+  margin: 0;
+}
+
+.action-button {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.action-button-danger {
+  color: var(--danger);
+}

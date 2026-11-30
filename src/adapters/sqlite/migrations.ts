@@ -43,6 +43,9 @@ const migrations: string[] = [
      finished_at TEXT,
      job_ads_found INTEGER
    );`,
+  `CREATE TABLE suppression_markers (
+     marker TEXT PRIMARY KEY
+   );`,
 ];
 
 export function migrate(database: DatabaseSync): void {

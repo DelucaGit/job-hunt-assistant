@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
-import type { DailyRunStatus } from "@/core";
+import type { DailyRunStatus, StatusChange } from "@/core";
 
 export type DailyRunState =
   | { status: "idle" }
@@ -44,4 +44,21 @@ export async function startDailyRunIfDue(): Promise<DailyRunState> {
 
 export async function currentDailyRunState(): Promise<DailyRunState> {
   return toDailyRunState(sharedAppCore().dailyRunStatus());
+}
+
+export async function changeContactStatus(contactId: number, change: StatusChange): Promise<void> {
+  const core = sharedAppCore();
+  const commands: Record<StatusChange, (id: number) => void> = {
+    Contacted: core.markContacted,
+    Replied: core.markReplied,
+    Dismissed: core.dismiss,
+  };
+  if (!Object.hasOwn(commands, change)) throw new Error(`Unknown status change: ${change}`);
+  commands[change](contactId);
+  revalidatePath("/", "layout");
+}
+
+export async function eraseContact(contactId: number): Promise<void> {
+  sharedAppCore().erase(contactId);
+  revalidatePath("/", "layout");
 }
