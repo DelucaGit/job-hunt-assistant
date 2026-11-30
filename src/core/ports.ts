@@ -1,4 +1,4 @@
-import type { AdContact, IdentifiedContactPerson } from "./contact";
+import type { AdContact, ContactStatus, HistoryContact, IdentifiedContactPerson } from "./contact";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
 
@@ -15,4 +15,9 @@ export interface Storage {
   saveAdContact(person: IdentifiedContactPerson, jobAdId: number, foundAt: string): void;
   listOrphanAds(): OrphanAd[];
   listAdContacts(): AdContact[];
+  listAllContacts(): HistoryContact[];
+  findContact(contactId: number): HistoryContact | null;
+  setContactStatus(contactId: number, status: ContactStatus): void;
+  deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
+  isSuppressed(suppressionMarkers: string[]): boolean;
 }

@@ -32,6 +32,9 @@ const migrations: string[] = [
      PRIMARY KEY (contact_id, job_ad_id)
    );
    CREATE INDEX contact_job_ads_by_job_ad ON contact_job_ads (job_ad_id);`,
+  `CREATE TABLE suppression_markers (
+     marker TEXT PRIMARY KEY
+   );`,
 ];
 
 export function migrate(database: DatabaseSync): void {

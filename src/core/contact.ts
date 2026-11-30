@@ -23,6 +23,10 @@ export type AdContact = Contact & {
   jobAds: JobAd[];
 };
 
+export type HistoryContact = Contact & {
+  jobAds: JobAd[];
+};
+
 function normalizeWhitespace(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }

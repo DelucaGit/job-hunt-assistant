@@ -3,6 +3,7 @@ import type {
   AdContact,
   ContactStatus,
   FoundJobAd,
+  HistoryContact,
   IdentifiedContactPerson,
   JobAd,
   JobAdSourceName,
@@ -52,7 +53,7 @@ function toJobAd(row: JobAdRow): JobAd {
   };
 }
 
-function toAdContact(row: ContactRow, jobAds: JobAd[]): AdContact {
+function toContactWithJobAds(row: ContactRow, jobAds: JobAd[]): AdContact & HistoryContact {
   return {
     id: row.id,
     name: row.name,
@@ -111,11 +112,24 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     WHERE EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.contact_id = contacts.id)
     ORDER BY found_at DESC, id DESC
   `);
+  const selectAllContacts = database.prepare("SELECT * FROM contacts ORDER BY found_at DESC, id DESC");
+  const selectContact = database.prepare("SELECT * FROM contacts WHERE id = :contactId");
+  const updateContactStatus = database.prepare("UPDATE contacts SET status = :status WHERE id = :contactId");
+  const deleteContact = database.prepare("DELETE FROM contacts WHERE id = :contactId");
+  const insertSuppressionMarker = database.prepare(
+    "INSERT OR IGNORE INTO suppression_markers (marker) VALUES (:marker)",
+  );
+  const selectSuppressionMarker = database.prepare("SELECT 1 FROM suppression_markers WHERE marker = :marker");
   const selectLinkedJobAds = database.prepare(`
     SELECT job_ads.*, contact_job_ads.contact_id FROM job_ads
     JOIN contact_job_ads ON contact_job_ads.job_ad_id = job_ads.id
     ORDER BY job_ads.published_at DESC, job_ads.id DESC
   `);
+
+  function withJobAds(rows: ContactRow[]): (AdContact & HistoryContact)[] {
+    const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[]);
+    return rows.map((row) => toContactWithJobAds(row, jobAdsByContact.get(row.id) ?? []));
+  }
 
   return {
     saveFoundJobAd(jobAd: FoundJobAd, seenAt: string) {
@@ -136,10 +150,33 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     },
 
     listAdContacts() {
-      const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[]);
-      return (selectAdContacts.all() as ContactRow[]).map((row) =>
-        toAdContact(row, jobAdsByContact.get(row.id) ?? []),
-      );
+      return withJobAds(selectAdContacts.all() as ContactRow[]);
+    },
+
+    listAllContacts() {
+      return withJobAds(selectAllContacts.all() as ContactRow[]);
+    },
+
+    findContact(contactId: number) {
+      const row = selectContact.get({ contactId }) as ContactRow | undefined;
+      if (row === undefined) return null;
+      const [contact] = withJobAds([row]);
+      return contact;
+    },
+
+    setContactStatus(contactId: number, status: ContactStatus) {
+      updateContactStatus.run({ contactId, status });
+    },
+
+    deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]) {
+      inTransaction(database, () => {
+        suppressionMarkers.forEach((marker) => insertSuppressionMarker.run({ marker }));
+        deleteContact.run({ contactId });
+      });
+    },
+
+    isSuppressed(suppressionMarkers: string[]) {
+      return suppressionMarkers.some((marker) => selectSuppressionMarker.get({ marker }) !== undefined);
     },
   };
 }
