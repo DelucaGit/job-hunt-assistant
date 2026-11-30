@@ -41,7 +41,7 @@ npm run typecheck
 ## Layout
 
 - `src/core/`: the core module. Its public interface (`createJobHuntCore`) is what the UI, the Daily Run script and the tests call. It depends only on the interfaces in `src/core/ports.ts`.
-- `src/adapters/`: the edge. Platsbanken Job Ad source, system clock and SQLite storage.
+- `src/adapters/`: the edge. Platsbanken Job Ad source, the Claude Agent SDK agent (runs on your Claude Code login; keep `ANTHROPIC_API_KEY` unset), system clock and SQLite storage.
 - `src/composition/`: wires the real adapters to the core for the app and the script.
 - `app/`: the Next.js App Router UI.
 - `scripts/`: the Daily Run script and the app launcher.
