@@ -1,16 +1,27 @@
-import type { ContactStatus } from "./contact";
+import type { Contact, ContactStatus, FollowUpReason } from "./contact";
 
-export type StatusChange = "Contacted" | "Replied" | "Dismissed";
+export type StatusChange = "Contacted" | "Accepted" | "Replied" | "Dismissed";
+
+type ConnectionState = Pick<Contact, "email" | "acceptedAt">;
+
+type FollowUpCandidate = ConnectionState & Pick<Contact, "status" | "statusChangedAt">;
 
 const tabStatuses: ContactStatus[] = ["New", "Follow Up"];
 
 const statusChangesFrom: Record<ContactStatus, StatusChange[]> = {
   New: ["Contacted", "Dismissed"],
-  Contacted: ["Replied", "Dismissed"],
+  Contacted: ["Accepted", "Replied", "Dismissed"],
   Accepted: ["Replied", "Dismissed"],
-  "Follow Up": ["Contacted", "Replied", "Dismissed"],
+  "Follow Up": ["Contacted", "Accepted", "Replied", "Dismissed"],
   Replied: [],
   Dismissed: [],
+};
+
+const millisecondsPerDay = 24 * 60 * 60 * 1000;
+
+const daysToWaitFor: Record<FollowUpReason, number> = {
+  "No reply": 7,
+  "Connection request not accepted": 14,
 };
 
 export function belongsInTabs(status: ContactStatus): boolean {
@@ -21,8 +32,31 @@ export function allowedStatusChanges(status: ContactStatus): StatusChange[] {
   return statusChangesFrom[status];
 }
 
+export function awaitsConnectionAcceptance(contact: ConnectionState): boolean {
+  return contact.email === null && contact.acceptedAt === null;
+}
+
+export function statusChangesFor(contact: ConnectionState & Pick<Contact, "status">): StatusChange[] {
+  return allowedStatusChanges(contact.status).filter(
+    (change) => change !== "Accepted" || awaitsConnectionAcceptance(contact),
+  );
+}
+
 export function assertStatusChangeAllowed(from: ContactStatus, to: StatusChange): void {
   if (!allowedStatusChanges(from).includes(to)) {
     throw new Error(`A ${from} Contact cannot be marked ${to}.`);
   }
+}
+
+function followUpReasonWhileWaiting(contact: FollowUpCandidate): FollowUpReason | null {
+  if (contact.status === "Accepted") return "No reply";
+  if (contact.status !== "Contacted") return null;
+  return awaitsConnectionAcceptance(contact) ? "Connection request not accepted" : "No reply";
+}
+
+export function dueFollowUpReason(contact: FollowUpCandidate, now: Date): FollowUpReason | null {
+  const reason = followUpReasonWhileWaiting(contact);
+  if (reason === null) return null;
+  const waitedDays = (now.getTime() - new Date(contact.statusChangedAt).getTime()) / millisecondsPerDay;
+  return waitedDays >= daysToWaitFor[reason] ? reason : null;
 }

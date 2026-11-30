@@ -78,6 +78,13 @@ const migrations: string[] = [
      sent_at TEXT NOT NULL
    );
    CREATE INDEX sent_messages_by_contact ON sent_messages (contact_id, sent_at);`,
+  `ALTER TABLE contacts ADD COLUMN status_changed_at TEXT;
+   ALTER TABLE contacts ADD COLUMN accepted_at TEXT;
+   ALTER TABLE contacts ADD COLUMN follow_up_reason TEXT;
+   UPDATE contacts SET status_changed_at = coalesce(
+     (SELECT max(sent_at) FROM sent_messages WHERE sent_messages.contact_id = contacts.id),
+     found_at
+   );`,
 ];
 
 export function migrate(database: DatabaseSync): void {

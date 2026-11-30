@@ -2,6 +2,8 @@ import type { JobAd } from "./job-ad";
 
 export type ContactStatus = "New" | "Contacted" | "Accepted" | "Replied" | "Follow Up" | "Dismissed";
 
+export type FollowUpReason = "No reply" | "Connection request not accepted";
+
 export type ContactPerson = {
   name: string;
   title: string | null;
@@ -31,6 +33,9 @@ export type Contact = FoundContact & {
   id: number;
   status: ContactStatus;
   foundAt: string;
+  statusChangedAt: string;
+  acceptedAt: string | null;
+  followUpReason: FollowUpReason | null;
 };
 
 export type AdContact = Contact & {

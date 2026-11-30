@@ -1,9 +1,10 @@
 import type { AboutMe } from "./about-me";
-import type { ContactPerson, ContactResearchFact } from "./contact";
+import type { Contact, ContactPerson, ContactResearchFact, ContactStatus } from "./contact";
+import { awaitsConnectionAcceptance } from "./contact-status";
 import type { JobAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
 
-export type Channel = "Email";
+export type Channel = "Email" | "Connection Note" | "LinkedIn Message";
 
 export type MessageLanguage = "Swedish" | "English";
 
@@ -15,6 +16,15 @@ export type MessageDraftRequest = {
   contact: ContactPerson;
   jobAds: JobAd[];
   contactResearch?: ContactResearchFact[];
+  maximumLength?: number;
+  earlierMessagesToContact?: EarlierMessage[];
+};
+
+export type EarlierMessage = {
+  channel: Channel;
+  subject: string;
+  body: string;
+  sentAt: string;
 };
 
 export type WrittenMessage = {
@@ -84,9 +94,24 @@ export function chooseMessageLanguage(jobAds: JobAd[], contactProfileText: strin
   );
 }
 
-export function chooseChannel(contact: ContactPerson): Channel {
-  if (contact.email === null) {
-    throw new Error("A Message Draft needs a known email address for now.");
-  }
-  return "Email";
+export const connectionNoteMaximumLength = 200;
+
+const draftableStatuses: ContactStatus[] = ["New", "Follow Up", "Accepted"];
+
+type DraftTarget = Pick<Contact, "status" | "email" | "acceptedAt" | "followUpReason">;
+
+export function draftChannelFor(contact: DraftTarget): Channel | null {
+  if (!draftableStatuses.includes(contact.status)) return null;
+  if (contact.email !== null) return "Email";
+  if (!awaitsConnectionAcceptance(contact)) return "LinkedIn Message";
+  if (contact.followUpReason === "Connection request not accepted") return null;
+  return "Connection Note";
+}
+
+export function maximumLengthOf(channel: Channel): number | undefined {
+  return channel === "Connection Note" ? connectionNoteMaximumLength : undefined;
+}
+
+export function hasSubject(channel: Channel): boolean {
+  return channel === "Email";
 }

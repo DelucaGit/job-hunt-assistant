@@ -15,16 +15,19 @@ export type {
   ContactProfile,
   ContactResearchFact,
   ContactStatus,
+  FollowUpReason,
   FoundContact,
   HistoryContact,
   IdentifiedContactPerson,
   IdentifiedFoundContact,
 } from "./contact";
-export { allowedStatusChanges } from "./contact-status";
+export { allowedStatusChanges, statusChangesFor } from "./contact-status";
 export type { StatusChange } from "./contact-status";
 export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
+export { connectionNoteMaximumLength, draftChannelFor, hasSubject } from "./message-draft";
 export type {
   Channel,
+  EarlierMessage,
   FinalMessage,
   MessageDraft,
   MessageDraftRequest,
