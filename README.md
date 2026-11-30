@@ -31,6 +31,8 @@ npm run daily-run
 
 The Daily Run fetches Job Ads from Platsbanken that match the Target Profile and stores them in `data/job-hunt.db`. Running it again updates the same Job Ads instead of adding duplicates. Set `JOB_HUNT_DB` to use another database file.
 
+It also asks the agent to read the career pages of up to five Target Companies per run, the ones read longest ago first, so every career page is read every few days. The same vacancy found on Platsbanken and on a career page (same company, similar title) appears once, as the version that names a contact person. A Job Ad whose application deadline has passed, that Platsbanken reports as removed, or whose career page answers "not found" becomes a Closed Ad: it leaves the tabs, and Contacts with no other open Job Ad move to the Cold Contacts tab.
+
 ## Target Companies and Cold Contacts
 
 The first Daily Run asks the agent for employers with developers in the Target Profile's locations (Växjö first) and saves them as Target Companies. Every employer with a Job Ad is added automatically. Under **Target Companies** you can add your own companies, remove one (it is not added back automatically), or block any company. Job Ads and Contacts from a Blocked Company never appear in any tab.
@@ -82,7 +84,7 @@ npm run typecheck
 ## Layout
 
 - `src/core/`: the core module. Its public interface (`createJobHuntCore`) is what the UI, the Daily Run script and the tests call. It depends only on the interfaces in `src/core/ports.ts`.
-- `src/adapters/`: the edge. Platsbanken Job Ad source, the Claude Agent SDK agent and Message Draft writer (run on your Claude Code login; keep `ANTHROPIC_API_KEY` unset), system clock and SQLite storage.
+- `src/adapters/`: the edge. Platsbanken and career page Job Ad sources, the Claude Agent SDK agent and Message Draft writer (run on your Claude Code login; keep `ANTHROPIC_API_KEY` unset), system clock and SQLite storage.
 - `src/composition/`: wires the real adapters to the core for the app and the script.
 - `app/`: the Next.js App Router UI.
 - `scripts/`: the Daily Run script, the app launcher, and the scripts that register and remove the scheduled task.

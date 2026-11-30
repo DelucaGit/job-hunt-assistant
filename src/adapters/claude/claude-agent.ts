@@ -151,7 +151,7 @@ function toFoundColdContact(output: z.infer<typeof FoundColdContactsSchema>["con
   };
 }
 
-async function runAgent<Schema extends z.ZodType>(prompt: string, schema: Schema): Promise<z.infer<Schema>> {
+export async function runAgent<Schema extends z.ZodType>(prompt: string, schema: Schema): Promise<z.infer<Schema>> {
   const conversation = query({
     prompt,
     options: {

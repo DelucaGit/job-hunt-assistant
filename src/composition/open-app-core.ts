@@ -3,6 +3,7 @@ import path from "node:path";
 import { createJobHuntCore } from "@/core";
 import type { AboutMe, JobHuntCore, ProfileSeed, TargetProfile } from "@/core";
 import { ClaudeAgent } from "@/adapters/claude/claude-agent";
+import { ClaudeCareerPageSource } from "@/adapters/claude/claude-career-page-source";
 import { ClaudeMessageWriter } from "@/adapters/claude/claude-message-writer";
 import { SystemClock } from "@/adapters/clock/system-clock";
 import { PlatsbankenJobAdSource } from "@/adapters/platsbanken/platsbanken-job-ad-source";
@@ -35,7 +36,7 @@ function readProfileSeed(): ProfileSeed {
 export function openAppCore(): AppCore {
   const database = openDatabase(databasePath());
   const core = createJobHuntCore({
-    jobAdSources: [new PlatsbankenJobAdSource()],
+    jobAdSources: [new PlatsbankenJobAdSource(), new ClaudeCareerPageSource()],
     agent: new ClaudeAgent(),
     messageWriter: new ClaudeMessageWriter(),
     clock: new SystemClock(),

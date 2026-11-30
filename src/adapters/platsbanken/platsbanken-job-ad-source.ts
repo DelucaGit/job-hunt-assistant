@@ -1,6 +1,8 @@
-import type { ContactPerson, FoundJobAd, JobAdSource, TargetProfile } from "@/core";
+import type { ContactPerson, FoundJobAd, JobAd, JobAdSource, TargetProfile } from "@/core";
 
 const searchUrl = "https://jobsearch.api.jobtechdev.se/search";
+const adUrl = "https://jobsearch.api.jobtechdev.se/ad";
+const notFoundStatus = 404;
 const softwareDeveloperOccupationGroupId = "DJh5_yyF_hEM";
 const maximumAdsPerSearch = "100";
 
@@ -9,6 +11,8 @@ type PlatsbankenAd = {
   webpage_url: string;
   headline: string | null;
   publication_date: string;
+  application_deadline: string | null;
+  last_publication_date: string | null;
   employer: { name: string | null; organization_number: string | null } | null;
   description: { text: string | null } | null;
   application_details: { url: string | null; email: string | null } | null;
@@ -23,6 +27,10 @@ type PlatsbankenContact = {
   email: string | null;
   telephone: string | null;
   contact_type: string | null;
+};
+
+type PlatsbankenAdStatus = {
+  removed: boolean | null;
 };
 
 type PlatsbankenSearchResponse = {
@@ -88,12 +96,33 @@ function toFoundJobAd(ad: PlatsbankenAd, remote: boolean): FoundJobAd {
     adUrl: ad.webpage_url,
     applyUrl: applyUrlOf(ad),
     publishedAt: ad.publication_date,
+    closesAt: ad.application_deadline ?? ad.last_publication_date,
     description: ad.description?.text ?? null,
     contactPersons: (ad.application_contacts ?? []).map(toContactPerson),
   };
 }
 
+async function isRemoved(jobAd: JobAd): Promise<boolean> {
+  const response = await fetch(`${adUrl}/${encodeURIComponent(jobAd.sourceId)}`, {
+    headers: { accept: "application/json" },
+  });
+  if (response.status === notFoundStatus) return true;
+  if (!response.ok) return false;
+  const status = (await response.json()) as PlatsbankenAdStatus;
+  return status.removed === true;
+}
+
 export class PlatsbankenJobAdSource implements JobAdSource {
+  readonly name = "platsbanken";
+
+  async findRemovedJobAds(jobAds: JobAd[]): Promise<JobAd[]> {
+    const removed: JobAd[] = [];
+    for (const jobAd of jobAds) {
+      if (await isRemoved(jobAd)) removed.push(jobAd);
+    }
+    return removed;
+  }
+
   async findJobAds(targetProfile: TargetProfile): Promise<FoundJobAd[]> {
     const adsById = new Map<string, FoundJobAd>();
     for (const { parameters, remote } of searchesFor(targetProfile)) {
