@@ -1,4 +1,4 @@
-import type { FoundJobAd, JobAdSource, TargetProfile } from "@/core";
+import type { ContactPerson, FoundJobAd, JobAdSource, TargetProfile } from "@/core";
 
 const searchUrl = "https://jobsearch.api.jobtechdev.se/search";
 const softwareDeveloperOccupationGroupId = "DJh5_yyF_hEM";
@@ -12,6 +12,15 @@ type PlatsbankenAd = {
   employer: { name: string | null } | null;
   application_details: { url: string | null; email: string | null } | null;
   workplace_address: { municipality: string | null; city: string | null } | null;
+  application_contacts: PlatsbankenContact[] | null;
+};
+
+type PlatsbankenContact = {
+  name: string | null;
+  description: string | null;
+  email: string | null;
+  telephone: string | null;
+  contact_type: string | null;
 };
 
 type PlatsbankenSearchResponse = {
@@ -47,6 +56,15 @@ function applyUrlOf(ad: PlatsbankenAd): string {
   return ad.webpage_url;
 }
 
+function toContactPerson(contact: PlatsbankenContact): ContactPerson {
+  return {
+    name: contact.name ?? "",
+    title: contact.contact_type ?? contact.description,
+    email: contact.email,
+    phone: contact.telephone,
+  };
+}
+
 function toFoundJobAd(ad: PlatsbankenAd): FoundJobAd {
   return {
     source: "platsbanken",
@@ -57,6 +75,7 @@ function toFoundJobAd(ad: PlatsbankenAd): FoundJobAd {
     adUrl: ad.webpage_url,
     applyUrl: applyUrlOf(ad),
     publishedAt: ad.publication_date,
+    contactPersons: (ad.application_contacts ?? []).map(toContactPerson),
   };
 }
 

@@ -1,3 +1,5 @@
+import { identifyContactPerson } from "./contact";
+import type { AdContact } from "./contact";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
@@ -16,6 +18,7 @@ export type JobHuntCore = {
   runDailyIfDue(): Promise<ScheduledDailyRunOutcome>;
   dailyRunStatus(): DailyRunStatus;
   orphanAds(): OrphanAd[];
+  adContacts(): AdContact[];
 };
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
@@ -29,10 +32,18 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return found;
   }
 
+  function saveJobAdWithItsContacts(jobAd: FoundJobAd, seenAt: string): void {
+    const jobAdId = storage.saveFoundJobAd(jobAd, seenAt);
+    jobAd.contactPersons
+      .map((person) => identifyContactPerson(person, jobAd.employerName))
+      .filter((person) => person !== null)
+      .forEach((person) => storage.saveAdContact(person, jobAdId, seenAt));
+  }
+
   async function searchAndSave(): Promise<DailyRunResult> {
     const foundJobAds = await findJobAdsInAllSources();
     const seenAt = clock.now().toISOString();
-    foundJobAds.forEach((jobAd) => storage.saveFoundJobAd(jobAd, seenAt));
+    foundJobAds.forEach((jobAd) => saveJobAdWithItsContacts(jobAd, seenAt));
     return { jobAdsFound: foundJobAds.length };
   }
 
@@ -71,6 +82,10 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
     orphanAds() {
       return storage.listOrphanAds();
+    },
+
+    adContacts() {
+      return storage.listAdContacts();
     },
   };
 }

@@ -1,3 +1,5 @@
+import type { ContactPerson } from "./contact";
+
 export type JobAdSourceName = "platsbanken";
 
 export type FoundJobAd = {
@@ -9,9 +11,10 @@ export type FoundJobAd = {
   adUrl: string;
   applyUrl: string;
   publishedAt: string;
+  contactPersons: ContactPerson[];
 };
 
-export type JobAd = FoundJobAd & {
+export type JobAd = Omit<FoundJobAd, "contactPersons"> & {
   id: number;
   firstSeenAt: string;
   lastSeenAt: string;
