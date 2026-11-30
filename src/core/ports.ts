@@ -1,0 +1,15 @@
+import type { FoundJobAd, OrphanAd } from "./job-ad";
+import type { TargetProfile } from "./target-profile";
+
+export interface JobAdSource {
+  findJobAds(targetProfile: TargetProfile): Promise<FoundJobAd[]>;
+}
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface Storage {
+  saveFoundJobAd(jobAd: FoundJobAd, seenAt: string): void;
+  listOrphanAds(): OrphanAd[];
+}
