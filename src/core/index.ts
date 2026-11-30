@@ -9,8 +9,20 @@ export type {
   ScheduledDailyRunOutcome,
 } from "./daily-run";
 export type {
+  BlockedCompany,
+  Company,
+  CompanyOrigin,
+  CompanyStanding,
+  FoundCompany,
+  TargetCompany,
+} from "./company";
+export { coldContactRoles } from "./contact";
+export type {
   AdContact,
+  ColdContact,
+  ColdContactRole,
   Contact,
+  FoundColdContact,
   ContactPerson,
   ContactProfile,
   ContactResearchFact,

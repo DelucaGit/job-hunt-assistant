@@ -4,7 +4,7 @@ import type { Contact, ContactResearchFact, FollowUpReason, JobAd } from "@/core
 import { ContactActions } from "./contact-actions";
 import { MessageDraftPanel } from "./message-draft-panel";
 
-type ContactWithJobAds = Contact & { jobAds: JobAd[] };
+type ContactWithJobAds = Contact & { jobAds?: JobAd[] };
 
 function LinkedJobAd({ ad }: { ad: JobAd }) {
   return (
@@ -25,6 +25,7 @@ function ContactDetails({ contact }: { contact: Contact }) {
   return (
     <p className="meta">
       {contact.title ?? "No title given"}
+      {contact.companyName && ` · ${contact.companyName}`}
       {contact.email && (
         <>
           {" · "}
@@ -57,13 +58,12 @@ function ContactResearchList({ research }: { research: ContactResearchFact[] }) 
   );
 }
 
-function linkedInPeopleSearchUrl(contact: ContactWithJobAds): string {
-  const employerName = contact.jobAds[0]?.employerName ?? "";
-  const keywords = `${contact.name} ${employerName}`.trim();
+function linkedInPeopleSearchUrl(contact: Contact): string {
+  const keywords = `${contact.name} ${contact.companyName}`.trim();
   return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords)}`;
 }
 
-function OpenProfileLink({ contact }: { contact: ContactWithJobAds }) {
+function OpenProfileLink({ contact }: { contact: Contact }) {
   return (
     <a
       className="profile-link"
@@ -104,7 +104,7 @@ export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
         </h2>
         <ContactDetails contact={contact} />
         {contact.status === "Follow Up" && <FollowUpSuggestion reason={contact.followUpReason} />}
-        {contact.jobAds.length > 0 && (
+        {contact.jobAds && contact.jobAds.length > 0 && (
           <ul className="linked-ads">
             {contact.jobAds.map((ad) => (
               <LinkedJobAd key={ad.id} ad={ad} />

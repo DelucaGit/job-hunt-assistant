@@ -2,7 +2,11 @@ import type { DatabaseSync } from "node:sqlite";
 import type {
   AboutMe,
   AdContact,
+  Company,
+  CompanyOrigin,
+  CompanyStanding,
   ContactResearchFact,
+  FoundCompany,
   ContactStatus,
   DailyRunEnding,
   DailyRunRecord,
@@ -47,11 +51,34 @@ type ContactRow = {
   phone: string | null;
   linkedin_url: string | null;
   status: ContactStatus;
+  company_name: string;
   found_at: string;
   status_changed_at: string;
   accepted_at: string | null;
   follow_up_reason: FollowUpReason | null;
 };
+
+type CompanyRow = {
+  id: number;
+  name: string;
+  location: string | null;
+  remote: number;
+  origin: CompanyOrigin;
+  standing: CompanyStanding;
+  cold_contacts_searched_at: string | null;
+};
+
+function toCompany(row: CompanyRow): Company {
+  return {
+    id: row.id,
+    name: row.name,
+    location: row.location,
+    remote: row.remote === 1,
+    origin: row.origin,
+    standing: row.standing,
+    coldContactsSearchedAt: row.cold_contacts_searched_at,
+  };
+}
 
 type LinkedJobAdRow = JobAdRow & { contact_id: number };
 
@@ -156,6 +183,7 @@ function toContactWithJobAds(
     linkedInUrl: row.linkedin_url,
     research,
     status: row.status,
+    companyName: row.company_name,
     foundAt: row.found_at,
     statusChangedAt: row.status_changed_at,
     acceptedAt: row.accepted_at,
@@ -207,8 +235,8 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   `);
   const selectContactIdByIdentityKey = database.prepare("SELECT id FROM contacts WHERE identity_key = :identityKey");
   const upsertContact = database.prepare(`
-    INSERT INTO contacts (identity_key, name, title, email, phone, linkedin_url, found_at, status_changed_at)
-    VALUES (:identityKey, :name, :title, :email, :phone, :linkedInUrl, :foundAt, :foundAt)
+    INSERT INTO contacts (identity_key, name, title, email, phone, linkedin_url, company_name, found_at, status_changed_at)
+    VALUES (:identityKey, :name, :title, :email, :phone, :linkedInUrl, :companyName, :foundAt, :foundAt)
     ON CONFLICT (identity_key) DO UPDATE SET
       title = coalesce(excluded.title, contacts.title),
       email = coalesce(excluded.email, contacts.email),
@@ -307,6 +335,37 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     "UPDATE daily_runs SET state = :state, finished_at = :finishedAt, job_ads_found = :jobAdsFound WHERE run_date = :runDate",
   );
 
+  const selectCompanies = database.prepare("SELECT * FROM companies ORDER BY name");
+  const selectCompany = database.prepare("SELECT * FROM companies WHERE id = :companyId");
+  const insertCompanyUnlessKnown = database.prepare(`
+    INSERT INTO companies (company_key, name, location, remote, origin, standing)
+    VALUES (:companyKey, :name, :location, :remote, :origin, 'target')
+    ON CONFLICT (company_key) DO NOTHING
+  `);
+  const upsertCompanyStanding = database.prepare(`
+    INSERT INTO companies (company_key, name, location, remote, origin, standing)
+    VALUES (:companyKey, :name, :location, :remote, :origin, :standing)
+    ON CONFLICT (company_key) DO UPDATE SET
+      standing = excluded.standing,
+      location = coalesce(excluded.location, companies.location),
+      remote = max(excluded.remote, companies.remote)
+  `);
+  const updateCompanyStanding = database.prepare("UPDATE companies SET standing = :standing WHERE id = :companyId");
+  const updateColdContactsSearchedAt = database.prepare(
+    "UPDATE companies SET cold_contacts_searched_at = :searchedAt WHERE id = :companyId",
+  );
+
+  function companyColumns(company: FoundCompany, companyKey: string, origin: CompanyOrigin) {
+    return { companyKey, name: company.name, location: company.location, remote: Number(company.remote), origin };
+  }
+
+  function saveContactWithResearch(contact: IdentifiedFoundContact, companyName: string, foundAt: string): number {
+    const { research, ...person } = contact;
+    const { id: contactId } = upsertContact.get({ ...person, companyName, foundAt }) as { id: number };
+    research.forEach((fact) => insertResearchFact.run({ contactId, ...fact }));
+    return contactId;
+  }
+
   function withJobAds(rows: ContactRow[]): (AdContact & HistoryContact)[] {
     const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[], toJobAd);
     const researchByContact = groupByContact(selectResearch.all() as ResearchRow[], toResearchFact);
@@ -334,13 +393,19 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       return true;
     },
 
-    saveNewAdContact(contact: IdentifiedFoundContact, jobAdId: number, foundAt: string) {
-      const { research, ...person } = contact;
+    isKnownContact(identityKey: string) {
+      return selectContactIdByIdentityKey.get({ identityKey }) !== undefined;
+    },
+
+    saveNewAdContact(contact: IdentifiedFoundContact, companyName: string, jobAdId: number, foundAt: string) {
       inTransaction(database, () => {
-        const { id: contactId } = upsertContact.get({ ...person, foundAt }) as { id: number };
-        research.forEach((fact) => insertResearchFact.run({ contactId, ...fact }));
+        const contactId = saveContactWithResearch(contact, companyName, foundAt);
         linkContactToJobAd.run({ contactId, jobAdId });
       });
+    },
+
+    saveNewColdContact(contact: IdentifiedFoundContact, companyName: string, foundAt: string) {
+      inTransaction(database, () => saveContactWithResearch(contact, companyName, foundAt));
     },
 
     markContactSearched(jobAdId: number, searchedAt: string) {
@@ -392,6 +457,31 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
         suppressionMarkers.forEach((marker) => insertSuppressionMarker.run({ marker }));
         deleteContact.run({ contactId });
       });
+    },
+
+    listCompanies() {
+      return (selectCompanies.all() as CompanyRow[]).map(toCompany);
+    },
+
+    findCompany(companyId: number) {
+      const row = selectCompany.get({ companyId }) as CompanyRow | undefined;
+      return row ? toCompany(row) : null;
+    },
+
+    addCompanyIfNew(company: FoundCompany, companyKey: string, origin: CompanyOrigin) {
+      insertCompanyUnlessKnown.run(companyColumns(company, companyKey, origin));
+    },
+
+    saveCompanyStanding(company: FoundCompany, companyKey: string, origin: CompanyOrigin, standing: CompanyStanding) {
+      upsertCompanyStanding.run({ ...companyColumns(company, companyKey, origin), standing });
+    },
+
+    setCompanyStanding(companyId: number, standing: CompanyStanding) {
+      updateCompanyStanding.run({ companyId, standing });
+    },
+
+    markColdContactsSearched(companyId: number, searchedAt: string) {
+      updateColdContactsSearchedAt.run({ companyId, searchedAt });
     },
 
     isSuppressed(suppressionMarkers: string[]) {

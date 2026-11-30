@@ -204,7 +204,8 @@ a {
 }
 
 .settings-form textarea,
-.settings-form select {
+.settings-form select,
+.settings-form input:not([type="checkbox"]) {
   width: 100%;
   padding: 8px;
   border: 1px solid var(--border);
@@ -263,6 +264,21 @@ a {
   font: inherit;
   font-size: 0.9rem;
   cursor: pointer;
+}
+
+.companies {
+  display: grid;
+  gap: 12px;
+}
+
+.companies h2:not(:first-child) {
+  margin-top: 24px;
+}
+
+.company-form {
+  margin-top: 0;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
 }
 
 .action-button-danger {

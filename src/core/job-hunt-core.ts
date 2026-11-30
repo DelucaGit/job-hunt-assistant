@@ -1,6 +1,16 @@
 import type { AboutMe } from "./about-me";
-import { identifyContactPerson } from "./contact";
-import type { AdContact, HistoryContact, IdentifiedContactPerson } from "./contact";
+import type { BlockedCompany, Company, FoundCompany, TargetCompany } from "./company";
+import { createCompanyDirectory } from "./company-directory";
+import type { BlockedCompanyFilter } from "./company-directory";
+import { identifyContactPerson, preferredColdContactsFirst } from "./contact";
+import type {
+  AdContact,
+  ColdContact,
+  Contact,
+  FoundColdContact,
+  HistoryContact,
+  IdentifiedContactPerson,
+} from "./contact";
 import { assertStatusChangeAllowed, belongsInTabs, dueFollowUpReason, statusChangesFor } from "./contact-status";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
@@ -14,6 +24,8 @@ import type { TargetProfile } from "./target-profile";
 
 const maximumNewContactsPerDailyRun = 10;
 const maximumNewContactsWaiting = 30;
+const daysBetweenColdContactSearches = 30;
+const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
 export type ProfileSeed = {
   targetProfile: TargetProfile;
@@ -35,6 +47,7 @@ export type JobHuntCore = {
   dailyRunStatus(): DailyRunStatus;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
+  coldContacts(): ColdContact[];
   contactHistory(): HistoryContact[];
   markContacted(contactId: number): void;
   markAccepted(contactId: number): Promise<MessageDraft>;
@@ -49,12 +62,20 @@ export type JobHuntCore = {
   editTargetProfile(targetProfile: TargetProfile): void;
   aboutMe(): AboutMe;
   editAboutMe(aboutMe: AboutMe): void;
+  targetCompanies(): TargetCompany[];
+  blockedCompanies(): BlockedCompany[];
+  addTargetCompany(company: FoundCompany): void;
+  removeTargetCompany(companyId: number): void;
+  blockCompany(companyName: string): void;
+  unblockCompany(companyId: number): void;
 };
 
 type ContactCandidate = {
   jobAd: JobAd;
   namedPersons: IdentifiedContactPerson[];
 };
+
+type ContactWithJobAds = Contact & { jobAds: JobAd[] };
 
 function seedProfileOnFirstRun(storage: Storage, seed: ProfileSeed): void {
   if (storage.loadTargetProfile() === null) {
@@ -65,8 +86,24 @@ function seedProfileOnFirstRun(storage: Storage, seed: ProfileSeed): void {
   }
 }
 
+function isDueForColdContactSearch(company: Company, now: Date): boolean {
+  if (company.coldContactsSearchedAt === null) return true;
+  const elapsed = now.getTime() - new Date(company.coldContactsSearchedAt).getTime();
+  return elapsed >= daysBetweenColdContactSearches * millisecondsPerDay;
+}
+
+function withoutBlockedCompanies<Visible extends ContactWithJobAds>(
+  contacts: Visible[],
+  blocked: BlockedCompanyFilter,
+): Visible[] {
+  return contacts
+    .filter((contact) => !blocked.isBlocked(contact.companyName))
+    .map((contact) => ({ ...contact, jobAds: contact.jobAds.filter((jobAd) => !blocked.isBlocked(jobAd.employerName)) }));
+}
+
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
   const { jobAdSources, agent, messageWriter, clock, storage, seed } = dependencies;
+  const companies = createCompanyDirectory(storage);
   seedProfileOnFirstRun(storage, seed);
 
   function currentTargetProfile(): TargetProfile {
@@ -81,13 +118,19 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return createRanking(currentTargetProfile());
   }
 
-  async function findJobAdsInAllSources(): Promise<FoundJobAd[]> {
+  async function seedTargetCompaniesOnce(): Promise<void> {
+    if (companies.hasSeededCompanies()) return;
+    const found = await agent.findTargetCompanies(currentTargetProfile());
+    found.forEach((company) => companies.addFoundCompany(company, "seed"));
+  }
+
+  async function findJobAdsInAllSources(blocked: BlockedCompanyFilter): Promise<FoundJobAd[]> {
     const targetProfile = currentTargetProfile();
     const found: FoundJobAd[] = [];
     for (const source of jobAdSources) {
       found.push(...(await source.findJobAds(targetProfile)));
     }
-    return found;
+    return found.filter((jobAd) => !blocked.isBlocked(jobAd.employerName));
   }
 
   function isSuppressedAt(person: IdentifiedContactPerson, employerName: string): boolean {
@@ -102,18 +145,22 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
   function saveJobAdAndLinkKnownContacts(foundJobAd: FoundJobAd, seenAt: string): ContactCandidate {
     const jobAd = storage.saveFoundJobAd(foundJobAd, seenAt);
+    companies.addFoundCompany(
+      { name: foundJobAd.employerName, location: foundJobAd.location, remote: foundJobAd.remote },
+      "job-ad",
+    );
     const namedPersons = identifiedPersonsOf(foundJobAd)
       .filter((person) => !isSuppressedAt(person, jobAd.employerName))
       .filter((person) => !storage.linkKnownContact(person.identityKey, jobAd.id));
     return { jobAd, namedPersons };
   }
 
-  function contactCandidates(namedCandidates: ContactCandidate[]): ContactCandidate[] {
+  function contactCandidates(namedCandidates: ContactCandidate[], blocked: BlockedCompanyFilter): ContactCandidate[] {
     const withNamedPersons = namedCandidates.filter((candidate) => candidate.namedPersons.length > 0);
     const namedJobAdIds = new Set(withNamedPersons.map((candidate) => candidate.jobAd.id));
     const awaitingSearch = storage
       .listOrphanAdsAwaitingContactSearch()
-      .filter((jobAd) => !namedJobAdIds.has(jobAd.id))
+      .filter((jobAd) => !namedJobAdIds.has(jobAd.id) && !blocked.isBlocked(jobAd.employerName))
       .map((jobAd) => ({ jobAd, namedPersons: [] }));
     const ranking = currentRanking();
     return [...withNamedPersons, ...awaitingSearch].sort((first, second) =>
@@ -129,7 +176,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     const persons = candidate.namedPersons.slice(0, room);
     for (const person of persons) {
       const profile = await agent.researchContact(person, candidate.jobAd);
-      storage.saveNewAdContact({ ...person, ...profile }, candidate.jobAd.id, foundAt);
+      storage.saveNewAdContact({ ...person, ...profile }, candidate.jobAd.employerName, candidate.jobAd.id, foundAt);
     }
     return persons.length;
   }
@@ -142,14 +189,14 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     if (storage.linkKnownContact(person.identityKey, jobAd.id)) return 0;
     storage.saveNewAdContact(
       { ...person, linkedInUrl: found.linkedInUrl, research: found.research },
+      jobAd.employerName,
       jobAd.id,
       foundAt,
     );
     return 1;
   }
 
-  async function addNewContacts(candidates: ContactCandidate[], foundAt: string): Promise<number> {
-    const room = roomForNewContacts();
+  async function addNewAdContacts(candidates: ContactCandidate[], room: number, foundAt: string): Promise<number> {
     let added = 0;
     for (const candidate of candidates) {
       if (added >= room) break;
@@ -169,13 +216,54 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     }
   }
 
+  function companiesDueForColdContactSearch(): TargetCompany[] {
+    const now = clock.now();
+    return companies
+      .targetCompanies()
+      .filter((company) => isDueForColdContactSearch(company, now))
+      .sort(currentRanking().compareCompanies);
+  }
+
+  function firstNewColdContact(found: FoundColdContact[], companyName: string) {
+    for (const candidate of [...found].sort(preferredColdContactsFirst)) {
+      const person = identifyContactPerson(candidate, companyName);
+      if (person === null || isSuppressedAt(person, companyName) || storage.isKnownContact(person.identityKey)) {
+        continue;
+      }
+      return { ...person, linkedInUrl: candidate.linkedInUrl, research: candidate.research };
+    }
+    return null;
+  }
+
+  async function searchForColdContact(company: TargetCompany, foundAt: string): Promise<number> {
+    const found = await agent.findColdContacts(company);
+    companies.markColdContactsSearched(company.id, foundAt);
+    const coldContact = firstNewColdContact(found, company.name);
+    if (coldContact === null) return 0;
+    storage.saveNewColdContact(coldContact, company.name, foundAt);
+    return 1;
+  }
+
+  async function addNewColdContacts(room: number, foundAt: string): Promise<number> {
+    let added = 0;
+    for (const company of companiesDueForColdContactSearch()) {
+      if (added >= room) break;
+      added += await searchForColdContact(company, foundAt);
+    }
+    return added;
+  }
+
   async function searchAndSave(): Promise<DailyRunResult> {
     enterDueFollowUps();
-    const foundJobAds = await findJobAdsInAllSources();
+    await seedTargetCompaniesOnce();
+    const blocked = companies.blockedFilter();
+    const foundJobAds = await findJobAdsInAllSources(blocked);
     const seenAt = clock.now().toISOString();
     const namedCandidates = foundJobAds.map((jobAd) => saveJobAdAndLinkKnownContacts(jobAd, seenAt));
-    const contactsAdded = await addNewContacts(contactCandidates(namedCandidates), seenAt);
-    return { jobAdsFound: foundJobAds.length, contactsAdded };
+    const room = roomForNewContacts();
+    const adContactsAdded = await addNewAdContacts(contactCandidates(namedCandidates, blocked), room, seenAt);
+    const coldContactsAdded = await addNewColdContacts(room - adContactsAdded, seenAt);
+    return { jobAdsFound: foundJobAds.length, contactsAdded: adContactsAdded + coldContactsAdded };
   }
 
   async function performDailyRun(runDate: string): Promise<DailyRunResult> {
@@ -205,8 +293,12 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   }
 
   function removeAndSuppress(contact: HistoryContact): void {
-    const employerNames = contact.jobAds.map((jobAd) => jobAd.employerName);
+    const employerNames = [contact.companyName, ...contact.jobAds.map((jobAd) => jobAd.employerName)];
     storage.deleteContactAndSuppress(contact.id, suppressionMarkersOf(contact, employerNames));
+  }
+
+  function visibleContacts(): HistoryContact[] {
+    return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
   }
 
   function draftChannelOf(contact: HistoryContact): Channel {
@@ -286,22 +378,39 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     orphanAds() {
-      return storage.listOrphanAds().sort(currentRanking().compareJobAds);
+      const blocked = companies.blockedFilter();
+      return storage
+        .listOrphanAds()
+        .filter((jobAd) => !blocked.isBlocked(jobAd.employerName))
+        .sort(currentRanking().compareJobAds);
     },
 
     adContacts() {
       enterDueFollowUps();
       const ranking = currentRanking();
-      return storage
-        .listAdContacts()
-        .filter((contact) => belongsInTabs(contact.status))
+      return withoutBlockedCompanies(storage.listAdContacts(), companies.blockedFilter())
+        .filter((contact) => belongsInTabs(contact.status) && contact.jobAds.length > 0)
         .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
         .sort(ranking.compareAdContacts);
     },
 
+    coldContacts() {
+      enterDueFollowUps();
+      const ranking = currentRanking();
+      return visibleContacts()
+        .filter((contact) => contact.jobAds.length === 0 && belongsInTabs(contact.status))
+        .map(({ jobAds: _noJobAds, ...contact }) => contact)
+        .sort((first, second) =>
+          ranking.compareCompanies(
+            companies.whereaboutsOf(first.companyName),
+            companies.whereaboutsOf(second.companyName),
+          ),
+        );
+    },
+
     contactHistory() {
       enterDueFollowUps();
-      return storage.listAllContacts().filter((contact) => !belongsInTabs(contact.status));
+      return visibleContacts().filter((contact) => !belongsInTabs(contact.status));
     },
 
     markContacted(contactId) {
@@ -371,5 +480,19 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     editAboutMe(aboutMe) {
       storage.saveAboutMe(aboutMe);
     },
+
+    targetCompanies() {
+      return companies.targetCompanies().sort(currentRanking().compareCompanies);
+    },
+
+    blockedCompanies: companies.blockedCompanies,
+
+    addTargetCompany: companies.makeTarget,
+
+    removeTargetCompany: companies.remove,
+
+    blockCompany: companies.block,
+
+    unblockCompany: companies.remove,
   };
 }
