@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { channels, messageLanguages } from "@/core/message-draft";
+import { channels, messageLanguages } from "@/core";
 import type { DraftRewriteChoice, ShownDraft } from "./message-actions";
 
 const quickInstructions = ["Shorter", "More casual", "More formal", "Mention the FC Växjö app"];

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { connectionNoteMaximumLength, hasSubject } from "@/core/message-draft";
-import type { Channel } from "@/core/message-draft";
+import { connectionNoteMaximumLength, hasSubject } from "@/core";
+import type { Channel } from "@/core";
 import { DraftRewriteControls } from "./draft-rewrite-controls";
 import { generateMessageDraft, markMessageSent, rewriteMessageDraft } from "./message-actions";
 import type { DraftRewriteChoice, EditableDraft, GenerateDraftResult, ShownDraft } from "./message-actions";
