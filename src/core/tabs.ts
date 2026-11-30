@@ -1,0 +1,66 @@
+import { withoutBlockedCompanies, withoutBlockedJobAds } from "./company-directory";
+import type { CompanyDirectory } from "./company-directory";
+import type { AdContact, ColdContact, HistoryContact } from "./contact";
+import { belongsInTabs } from "./contact-status";
+import type { ContactTracking } from "./contact-tracking";
+import type { OrphanAd } from "./job-ad";
+import type { Storage } from "./ports";
+import type { Profiles } from "./profiles";
+
+export type Tabs = {
+  orphanAds(): OrphanAd[];
+  adContacts(): AdContact[];
+  coldContacts(): ColdContact[];
+  contactHistory(): HistoryContact[];
+};
+
+export type TabsDependencies = {
+  storage: Storage;
+  companies: CompanyDirectory;
+  profiles: Profiles;
+  contacts: ContactTracking;
+};
+
+export function createTabs(dependencies: TabsDependencies): Tabs {
+  const { storage, companies, profiles, contacts } = dependencies;
+
+  function visibleContacts(): HistoryContact[] {
+    return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
+  }
+
+  return {
+    orphanAds() {
+      return withoutBlockedJobAds(storage.listOrphanAds(), companies.blockedFilter()).sort(
+        profiles.ranking().compareJobAds,
+      );
+    },
+
+    adContacts() {
+      contacts.enterDueFollowUps();
+      const ranking = profiles.ranking();
+      return withoutBlockedCompanies(storage.listAdContacts(), companies.blockedFilter())
+        .filter((contact) => belongsInTabs(contact.status) && contact.jobAds.length > 0)
+        .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
+        .sort(ranking.compareAdContacts);
+    },
+
+    coldContacts() {
+      contacts.enterDueFollowUps();
+      const ranking = profiles.ranking();
+      return visibleContacts()
+        .filter((contact) => contact.jobAds.length === 0 && belongsInTabs(contact.status))
+        .map(({ jobAds: _noJobAds, ...contact }) => contact)
+        .sort((first, second) =>
+          ranking.compareCompanies(
+            companies.whereaboutsOf(first.companyName),
+            companies.whereaboutsOf(second.companyName),
+          ),
+        );
+    },
+
+    contactHistory() {
+      contacts.enterDueFollowUps();
+      return visibleContacts().filter((contact) => !belongsInTabs(contact.status));
+    },
+  };
+}
