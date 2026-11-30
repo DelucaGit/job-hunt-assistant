@@ -30,6 +30,7 @@ export type JobHuntCore = {
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
+  followUp(): HistoryContact[];
   contactHistory(): HistoryContact[];
   markContacted(contactId: number): void;
   markAccepted(contactId: number): Promise<MessageDraft>;
@@ -71,6 +72,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     orphanAds: tabs.orphanAds,
     adContacts: tabs.adContacts,
     coldContacts: tabs.coldContacts,
+    followUp: tabs.followUp,
     contactHistory: tabs.contactHistory,
     markContacted: contacts.markContacted,
 

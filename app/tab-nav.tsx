@@ -7,6 +7,7 @@ const tabs = [
   { href: "/ad-contacts", label: "Ad Contacts" },
   { href: "/orphan-ads", label: "Orphan Ads" },
   { href: "/cold-contacts", label: "Cold Contacts" },
+  { href: "/follow-up", label: "Follow Up" },
   { href: "/history", label: "History" },
 ];
 

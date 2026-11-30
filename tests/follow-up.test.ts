@@ -16,6 +16,10 @@ async function sendFirstMessageTo(person: ContactPerson) {
   return { ...testCore, contactId: contact.id };
 }
 
+function followUpTab(core: ReturnType<typeof createTestCore>["core"]) {
+  return core.followUp().map((contact) => [contact.id, contact.status, contact.followUpReason]);
+}
+
 test("a Contact with no reply seven days after the last message moves to Follow Up", async () => {
   const { core, clock, contactId } = await sendFirstMessageTo({
     name: "Anna Andersson",
@@ -25,13 +29,13 @@ test("a Contact with no reply seven days after the last message moves to Follow 
   });
 
   clock.advanceDays(6);
-  expect(core.adContacts()).toEqual([]);
+  expect(core.followUp()).toEqual([]);
   expect(core.contactHistory().map((contact) => contact.status)).toEqual(["Contacted"]);
 
   clock.advanceDays(1);
-  expect(core.adContacts().map((contact) => [contact.id, contact.status, contact.followUpReason])).toEqual([
-    [contactId, "Follow Up", "No reply"],
-  ]);
+  expect(followUpTab(core)).toEqual([[contactId, "Follow Up", "No reply"]]);
+  expect(core.adContacts()).toEqual([]);
+  expect(core.contactHistory()).toEqual([]);
 });
 
 test("a Contact whose connection request is unaccepted after fourteen days moves to Follow Up", async () => {
@@ -44,10 +48,8 @@ test("a Contact whose connection request is unaccepted after fourteen days moves
   expect(core.sentMessages(contactId).map((message) => message.channel)).toEqual(["Connection Note"]);
 
   clock.advanceDays(13);
-  expect(core.adContacts()).toEqual([]);
+  expect(core.followUp()).toEqual([]);
 
   clock.advanceDays(1);
-  expect(core.adContacts().map((contact) => [contact.id, contact.status, contact.followUpReason])).toEqual([
-    [contactId, "Follow Up", "Connection request not accepted"],
-  ]);
+  expect(followUpTab(core)).toEqual([[contactId, "Follow Up", "Connection request not accepted"]]);
 });

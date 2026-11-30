@@ -11,6 +11,7 @@ export type Tabs = {
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
+  followUp(): HistoryContact[];
   contactHistory(): HistoryContact[];
 };
 
@@ -39,7 +40,7 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
       contacts.enterDueFollowUps();
       const ranking = profiles.ranking();
       return withoutBlockedCompanies(storage.listAdContacts(), companies.blockedFilter())
-        .filter((contact) => belongsInTabs(contact.status) && contact.jobAds.length > 0)
+        .filter((contact) => contact.status === "New" && contact.jobAds.length > 0)
         .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
         .sort(ranking.compareAdContacts);
     },
@@ -48,7 +49,7 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
       contacts.enterDueFollowUps();
       const ranking = profiles.ranking();
       return visibleContacts()
-        .filter((contact) => contact.jobAds.length === 0 && belongsInTabs(contact.status))
+        .filter((contact) => contact.jobAds.length === 0 && contact.status === "New")
         .map(({ jobAds: _noJobAds, ...contact }) => contact)
         .sort((first, second) =>
           ranking.compareCompanies(
@@ -56,6 +57,15 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
             companies.whereaboutsOf(second.companyName),
           ),
         );
+    },
+
+    followUp() {
+      contacts.enterDueFollowUps();
+      const ranking = profiles.ranking();
+      return visibleContacts()
+        .filter((contact) => contact.status === "Follow Up")
+        .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
+        .sort((first, second) => first.statusChangedAt.localeCompare(second.statusChangedAt));
     },
 
     contactHistory() {

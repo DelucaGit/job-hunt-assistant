@@ -15,7 +15,11 @@ async function coreWithAnnaAndBo() {
   testCore.jobAdSource.publish(annaAndBoAtExample);
   await testCore.core.runDaily();
   const contactNamed = (name: string) => {
-    const everyContact = [...testCore.core.adContacts(), ...testCore.core.contactHistory()];
+    const everyContact = [
+      ...testCore.core.adContacts(),
+      ...testCore.core.followUp(),
+      ...testCore.core.contactHistory(),
+    ];
     const contact = everyContact.find((candidate) => candidate.name === name);
     if (contact === undefined) throw new Error(`No Contact named ${name}.`);
     return contact;

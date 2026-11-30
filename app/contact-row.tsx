@@ -84,7 +84,11 @@ const followUpSuggestions: Record<FollowUpReason, string> = {
 
 function FollowUpSuggestion({ reason }: { reason: FollowUpReason | null }) {
   if (reason === null) return null;
-  return <p className="follow-up-suggestion">{followUpSuggestions[reason]}</p>;
+  return (
+    <p className="follow-up-suggestion">
+      <strong>{reason}.</strong> {followUpSuggestions[reason]}
+    </p>
+  );
 }
 
 function ContactMessageDraft({ contact }: { contact: Contact }) {
