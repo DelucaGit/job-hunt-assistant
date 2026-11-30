@@ -1,3 +1,4 @@
+import type { AboutMe } from "./about-me";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
 
@@ -12,4 +13,8 @@ export interface Clock {
 export interface Storage {
   saveFoundJobAd(jobAd: FoundJobAd, seenAt: string): void;
   listOrphanAds(): OrphanAd[];
+  loadTargetProfile(): TargetProfile | null;
+  saveTargetProfile(targetProfile: TargetProfile): void;
+  loadAboutMe(): AboutMe | null;
+  saveAboutMe(aboutMe: AboutMe): void;
 }

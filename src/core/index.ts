@@ -1,5 +1,7 @@
 export { createJobHuntCore } from "./job-hunt-core";
-export type { DailyRunResult, JobHuntCore, JobHuntCoreDependencies } from "./job-hunt-core";
+export type { DailyRunResult, JobHuntCore, JobHuntCoreDependencies, ProfileSeed } from "./job-hunt-core";
+export type { AboutMe } from "./about-me";
 export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
 export type { Clock, JobAdSource, Storage } from "./ports";
-export type { TargetLocation, TargetProfile } from "./target-profile";
+export { employerTypes, seniorities } from "./target-profile";
+export type { EmployerType, Seniority, TargetLocation, TargetProfile } from "./target-profile";

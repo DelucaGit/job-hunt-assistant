@@ -16,6 +16,10 @@ const migrations: string[] = [
      last_seen_at TEXT NOT NULL,
      UNIQUE (source, source_id)
    );`,
+  `CREATE TABLE profile_documents (
+     name TEXT PRIMARY KEY,
+     content TEXT NOT NULL
+   );`,
 ];
 
 export function migrate(database: DatabaseSync): void {

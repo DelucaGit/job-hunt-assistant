@@ -1,5 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { FoundJobAd, JobAdSourceName, OrphanAd, Storage } from "@/core";
+import type { AboutMe, FoundJobAd, JobAdSourceName, OrphanAd, Storage, TargetProfile } from "@/core";
+
+type ProfileDocumentName = "target-profile" | "about-me";
 
 type JobAdRow = {
   id: number;
@@ -45,6 +47,20 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       last_seen_at = excluded.last_seen_at
   `);
   const selectOrphanAds = database.prepare("SELECT * FROM job_ads ORDER BY published_at DESC, id DESC");
+  const selectProfileDocument = database.prepare("SELECT content FROM profile_documents WHERE name = ?");
+  const upsertProfileDocument = database.prepare(`
+    INSERT INTO profile_documents (name, content) VALUES (:name, :content)
+    ON CONFLICT (name) DO UPDATE SET content = excluded.content
+  `);
+
+  function loadProfileDocument<T>(name: ProfileDocumentName): T | null {
+    const row = selectProfileDocument.get(name) as { content: string } | undefined;
+    return row ? (JSON.parse(row.content) as T) : null;
+  }
+
+  function saveProfileDocument(name: ProfileDocumentName, document: unknown): void {
+    upsertProfileDocument.run({ name, content: JSON.stringify(document) });
+  }
 
   return {
     saveFoundJobAd(jobAd: FoundJobAd, seenAt: string) {
@@ -53,6 +69,22 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     listOrphanAds() {
       return (selectOrphanAds.all() as JobAdRow[]).map(toJobAd);
+    },
+
+    loadTargetProfile() {
+      return loadProfileDocument<TargetProfile>("target-profile");
+    },
+
+    saveTargetProfile(targetProfile: TargetProfile) {
+      saveProfileDocument("target-profile", targetProfile);
+    },
+
+    loadAboutMe() {
+      return loadProfileDocument<AboutMe>("about-me");
+    },
+
+    saveAboutMe(aboutMe: AboutMe) {
+      saveProfileDocument("about-me", aboutMe);
     },
   };
 }
