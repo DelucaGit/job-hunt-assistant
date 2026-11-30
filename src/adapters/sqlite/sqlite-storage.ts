@@ -10,6 +10,7 @@ import type {
   ContactStatus,
   DailyRunEnding,
   DailyRunRecord,
+  FollowUpReason,
   FoundJobAd,
   HistoryContact,
   IdentifiedFoundContact,
@@ -52,6 +53,9 @@ type ContactRow = {
   status: ContactStatus;
   company_name: string;
   found_at: string;
+  status_changed_at: string;
+  accepted_at: string | null;
+  follow_up_reason: FollowUpReason | null;
 };
 
 type CompanyRow = {
@@ -181,6 +185,9 @@ function toContactWithJobAds(
     status: row.status,
     companyName: row.company_name,
     foundAt: row.found_at,
+    statusChangedAt: row.status_changed_at,
+    acceptedAt: row.accepted_at,
+    followUpReason: row.follow_up_reason,
     jobAds,
   };
 }
@@ -228,8 +235,8 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   `);
   const selectContactIdByIdentityKey = database.prepare("SELECT id FROM contacts WHERE identity_key = :identityKey");
   const upsertContact = database.prepare(`
-    INSERT INTO contacts (identity_key, name, title, email, phone, linkedin_url, company_name, found_at)
-    VALUES (:identityKey, :name, :title, :email, :phone, :linkedInUrl, :companyName, :foundAt)
+    INSERT INTO contacts (identity_key, name, title, email, phone, linkedin_url, company_name, found_at, status_changed_at)
+    VALUES (:identityKey, :name, :title, :email, :phone, :linkedInUrl, :companyName, :foundAt, :foundAt)
     ON CONFLICT (identity_key) DO UPDATE SET
       title = coalesce(excluded.title, contacts.title),
       email = coalesce(excluded.email, contacts.email),
@@ -259,7 +266,15 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   `);
   const selectAllContacts = database.prepare("SELECT * FROM contacts ORDER BY found_at DESC, id DESC");
   const selectContact = database.prepare("SELECT * FROM contacts WHERE id = :contactId");
-  const updateContactStatus = database.prepare("UPDATE contacts SET status = :status WHERE id = :contactId");
+  const updateContactStatus = database.prepare(
+    "UPDATE contacts SET status = :status, status_changed_at = :changedAt, follow_up_reason = NULL WHERE id = :contactId",
+  );
+  const updateContactAccepted = database.prepare(
+    "UPDATE contacts SET status = 'Accepted', status_changed_at = :acceptedAt, accepted_at = :acceptedAt, follow_up_reason = NULL WHERE id = :contactId",
+  );
+  const updateContactToFollowUp = database.prepare(
+    "UPDATE contacts SET status = 'Follow Up', follow_up_reason = :reason WHERE id = :contactId",
+  );
   const deleteContact = database.prepare("DELETE FROM contacts WHERE id = :contactId");
   const insertSuppressionMarker = database.prepare(
     "INSERT OR IGNORE INTO suppression_markers (marker) VALUES (:marker)",
@@ -434,8 +449,16 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       return contact;
     },
 
-    setContactStatus(contactId: number, status: ContactStatus) {
-      updateContactStatus.run({ contactId, status });
+    setContactStatus(contactId: number, status: ContactStatus, changedAt: string) {
+      updateContactStatus.run({ contactId, status, changedAt });
+    },
+
+    markContactAccepted(contactId: number, acceptedAt: string) {
+      updateContactAccepted.run({ contactId, acceptedAt });
+    },
+
+    moveContactToFollowUp(contactId: number, reason: FollowUpReason) {
+      updateContactToFollowUp.run({ contactId, reason });
     },
 
     deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]) {
@@ -487,7 +510,11 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       inTransaction(database, () => {
         insertSentMessage.run(sentMessage);
         deleteMessageDraft.run({ contactId: sentMessage.contactId });
-        updateContactStatus.run({ contactId: sentMessage.contactId, status: newStatus });
+        updateContactStatus.run({
+          contactId: sentMessage.contactId,
+          status: newStatus,
+          changedAt: sentMessage.sentAt,
+        });
       });
     },
 

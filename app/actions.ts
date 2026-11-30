@@ -49,15 +49,24 @@ export async function currentDailyRunState(): Promise<DailyRunState> {
   return toDailyRunState(sharedAppCore().dailyRunStatus());
 }
 
+async function markAcceptedAndDraft(contactId: number): Promise<void> {
+  try {
+    await sharedAppCore().markAccepted(contactId);
+  } catch (error) {
+    console.error("Marking Accepted or writing the LinkedIn Message draft failed", error);
+  }
+}
+
 export async function changeContactStatus(contactId: number, change: StatusChange): Promise<void> {
   const core = sharedAppCore();
-  const commands: Record<StatusChange, (id: number) => void> = {
+  const commands: Record<StatusChange, (id: number) => unknown> = {
     Contacted: core.markContacted,
+    Accepted: markAcceptedAndDraft,
     Replied: core.markReplied,
     Dismissed: core.dismiss,
   };
   if (!Object.hasOwn(commands, change)) throw new Error(`Unknown status change: ${change}`);
-  commands[change](contactId);
+  await commands[change](contactId);
   revalidatePath("/", "layout");
 }
 

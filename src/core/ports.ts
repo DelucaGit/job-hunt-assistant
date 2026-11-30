@@ -5,6 +5,7 @@ import type {
   ContactPerson,
   ContactProfile,
   ContactStatus,
+  FollowUpReason,
   FoundColdContact,
   FoundContact,
   HistoryContact,
@@ -47,7 +48,9 @@ export interface Storage {
   listAdContacts(): AdContact[];
   listAllContacts(): HistoryContact[];
   findContact(contactId: number): HistoryContact | null;
-  setContactStatus(contactId: number, status: ContactStatus): void;
+  setContactStatus(contactId: number, status: ContactStatus, changedAt: string): void;
+  markContactAccepted(contactId: number, acceptedAt: string): void;
+  moveContactToFollowUp(contactId: number, reason: FollowUpReason): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   isSuppressed(suppressionMarkers: string[]): boolean;
   listCompanies(): Company[];
