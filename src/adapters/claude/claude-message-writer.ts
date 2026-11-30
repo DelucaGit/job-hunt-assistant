@@ -1,10 +1,10 @@
 import os from "node:os";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
-import type { JobAd, MessageDraftRequest, MessageWriter, WrittenMessage } from "@/core";
+import type { JobAd, MessageDraftRequest, MessageWriter, VoiceExample, WrittenMessage } from "@/core";
 
 const writtenMessageSchema = z.object({
-  subject: z.string().min(1),
+  subject: z.string(),
   body: z.string().min(1),
 });
 
@@ -41,10 +41,68 @@ function describeOwnMessages(request: MessageDraftRequest): string {
   return messages.map((message) => `---\n${message}`).join("\n");
 }
 
+function describeVoiceExample(example: VoiceExample, index: number): string {
+  const heading = `### Example ${index + 1}`;
+  if (example.editedFrom === null) return `${heading} (sent almost as drafted)\n${example.text}`;
+  return [
+    `${heading} (heavily edited by the sender: learn from what they changed)`,
+    `Draft they were given:\n${example.editedFrom}`,
+    `What they actually sent:\n${example.text}`,
+  ].join("\n");
+}
+
+function describeVoiceExamples(request: MessageDraftRequest): string {
+  const examples = request.voiceExamples ?? [];
+  if (examples.length === 0) return "None yet.";
+  return examples.map(describeVoiceExample).join("\n\n");
+}
+
+function describeRewrite(request: MessageDraftRequest): string[] {
+  const { rewrite } = request;
+  if (!rewrite) return [];
+  return [
+    "## Rewrite the current draft",
+    rewrite.instruction
+      ? `Rewrite the current draft below following this instruction from the sender: ${rewrite.instruction}`
+      : "Rewrite the current draft below for the Channel and language above, keeping its content.",
+    "Keep everything the instruction does not ask you to change. The sender may have edited it, so keep their wording where you can.",
+    `Current subject: ${rewrite.currentDraft.subject}`,
+    `Current message:\n${rewrite.currentDraft.body}`,
+    "",
+  ];
+}
+
+function describeEarlierMessages(request: MessageDraftRequest): string {
+  const messages = request.earlierMessagesToContact ?? [];
+  if (messages.length === 0) return "None. This is the first message.";
+  return messages.map((message) => `--- ${message.channel}, sent ${message.sentAt}\n${message.body}`).join("\n");
+}
+
+function channelInstruction(request: MessageDraftRequest): string {
+  const language = `in ${request.language}`;
+  switch (request.channel) {
+    case "Email":
+      return `Write an Email with a subject line, ${language}.`;
+    case "Connection Note":
+      return `Write a LinkedIn Connection Note ${language}: one or two sentences, at most ${request.maximumLength} characters including spaces, and an empty subject.`;
+    case "LinkedIn Message":
+      return `Write a LinkedIn Message ${language} to someone who just accepted the sender's connection request: a few short paragraphs and an empty subject.`;
+  }
+}
+
+function followUpInstruction(request: MessageDraftRequest): string[] {
+  if ((request.earlierMessagesToContact ?? []).length === 0) return [];
+  return [
+    "The sender has written to this person before (see Earlier messages). Write a follow-up: do not repeat what was said, and do not mention the same project or experience again.",
+  ];
+}
+
 function promptFor(request: MessageDraftRequest): string {
   const { contact, jobAds, targetProfile } = request;
   return [
-    `Write an ${request.channel} with a subject line, in ${request.language}.`,
+    channelInstruction(request),
+    ...followUpInstruction(request),
+    ...describeRewrite(request),
     jobAds.length > 0
       ? "This is about the Job Ad(s) below: refer to the specific role."
       : "There is no open Job Ad: write a genuine, curious first contact.",
@@ -53,8 +111,14 @@ function promptFor(request: MessageDraftRequest): string {
     `Name: ${contact.name}`,
     `Title: ${contact.title ?? "unknown"}`,
     "",
+    "## Earlier messages to this person",
+    describeEarlierMessages(request),
+    "",
     "## Contact Research",
     describeResearch(request),
+    "",
+    "## The recipient's LinkedIn profile, pasted by the sender",
+    request.pastedProfile ?? "Not pasted.",
     "",
     "## Job Ads",
     jobAds.map(describeJobAd).join("\n\n") || "None.",
@@ -68,6 +132,9 @@ function promptFor(request: MessageDraftRequest): string {
     "",
     "## Messages the sender wrote themself (match this voice)",
     describeOwnMessages(request),
+    "",
+    "## Messages the sender sent recently (match this voice; earlier examples count more)",
+    describeVoiceExamples(request),
   ].join("\n");
 }
 

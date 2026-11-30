@@ -96,6 +96,27 @@ const migrations: string[] = [
       ORDER BY job_ads.id LIMIT 1),
      ''
    );`,
+  `CREATE TABLE pasted_profiles (
+     contact_id INTEGER PRIMARY KEY REFERENCES contacts (id) ON DELETE CASCADE,
+     text TEXT NOT NULL,
+     pasted_at TEXT NOT NULL
+   );
+   CREATE INDEX sent_messages_by_sent_at ON sent_messages (sent_at);`,
+  `ALTER TABLE contacts ADD COLUMN status_changed_at TEXT;
+   ALTER TABLE contacts ADD COLUMN accepted_at TEXT;
+   ALTER TABLE contacts ADD COLUMN follow_up_reason TEXT;
+   UPDATE contacts SET status_changed_at = coalesce(
+     (SELECT max(sent_at) FROM sent_messages WHERE sent_messages.contact_id = contacts.id),
+     found_at
+   );`,
+  `ALTER TABLE contacts ADD COLUMN last_activity_at TEXT;
+   UPDATE contacts SET last_activity_at = max(
+     found_at,
+     coalesce((SELECT max(sent_at) FROM sent_messages WHERE sent_messages.contact_id = contacts.id), found_at),
+     coalesce((SELECT generated_at FROM message_drafts WHERE message_drafts.contact_id = contacts.id), found_at),
+     coalesce((SELECT pasted_at FROM pasted_profiles WHERE pasted_profiles.contact_id = contacts.id), found_at)
+   );
+   CREATE INDEX contacts_by_status_and_last_activity ON contacts (status, last_activity_at);`,
   `ALTER TABLE job_ads ADD COLUMN closes_at TEXT;
    ALTER TABLE job_ads ADD COLUMN closed_at TEXT;
    ALTER TABLE job_ads ADD COLUMN merged_into INTEGER REFERENCES job_ads (id);
