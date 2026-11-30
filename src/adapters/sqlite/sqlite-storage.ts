@@ -1,15 +1,22 @@
 import type { DatabaseSync } from "node:sqlite";
 import type {
+  AboutMe,
   AdContact,
   ContactResearchFact,
   ContactStatus,
+  DailyRunEnding,
+  DailyRunRecord,
   FoundJobAd,
+  HistoryContact,
   IdentifiedFoundContact,
   JobAd,
   JobAdSourceName,
   Storage,
+  TargetProfile,
 } from "@/core";
 import { inTransaction } from "./transaction";
+
+type ProfileDocumentName = "target-profile" | "about-me";
 
 type JobAdRow = {
   id: number;
@@ -62,7 +69,32 @@ function toJobAd(row: JobAdRow): JobAd {
   };
 }
 
-function toAdContact(row: ContactRow, jobAds: JobAd[], research: ContactResearchFact[]): AdContact {
+type DailyRunRow = {
+  run_date: string;
+  state: DailyRunRecord["state"];
+  started_at: string;
+  finished_at: string | null;
+  job_ads_found: number | null;
+};
+
+function toDailyRunRecord(row: DailyRunRow): DailyRunRecord {
+  const runDate = row.run_date;
+  const startedAt = row.started_at;
+  if (row.state === "running") {
+    return { runDate, state: "running", startedAt };
+  }
+  const finishedAt = row.finished_at ?? startedAt;
+  if (row.state === "failed") {
+    return { runDate, state: "failed", startedAt, finishedAt };
+  }
+  return { runDate, state: "finished", startedAt, finishedAt, jobAdsFound: row.job_ads_found ?? 0 };
+}
+
+function toContactWithJobAds(
+  row: ContactRow,
+  jobAds: JobAd[],
+  research: ContactResearchFact[],
+): AdContact & HistoryContact {
   return {
     id: row.id,
     name: row.name,
@@ -148,11 +180,57 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     SELECT contacts.* FROM contacts
     WHERE EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.contact_id = contacts.id)
   `);
+  const selectAllContacts = database.prepare("SELECT * FROM contacts ORDER BY found_at DESC, id DESC");
+  const selectContact = database.prepare("SELECT * FROM contacts WHERE id = :contactId");
+  const updateContactStatus = database.prepare("UPDATE contacts SET status = :status WHERE id = :contactId");
+  const deleteContact = database.prepare("DELETE FROM contacts WHERE id = :contactId");
+  const insertSuppressionMarker = database.prepare(
+    "INSERT OR IGNORE INTO suppression_markers (marker) VALUES (:marker)",
+  );
+  const selectSuppressionMarker = database.prepare("SELECT 1 FROM suppression_markers WHERE marker = :marker");
   const selectLinkedJobAds = database.prepare(`
     SELECT job_ads.*, contact_job_ads.contact_id FROM job_ads
     JOIN contact_job_ads ON contact_job_ads.job_ad_id = job_ads.id
   `);
   const selectResearch = database.prepare("SELECT contact_id, fact, source_url FROM contact_research ORDER BY id");
+  const selectProfileDocument = database.prepare("SELECT content FROM profile_documents WHERE name = ?");
+  const upsertProfileDocument = database.prepare(`
+    INSERT INTO profile_documents (name, content) VALUES (:name, :content)
+    ON CONFLICT (name) DO UPDATE SET content = excluded.content
+  `);
+
+  function loadProfileDocument<T>(name: ProfileDocumentName): T | null {
+    const row = selectProfileDocument.get(name) as { content: string } | undefined;
+    return row ? (JSON.parse(row.content) as T) : null;
+  }
+
+  function saveProfileDocument(name: ProfileDocumentName, document: unknown): void {
+    upsertProfileDocument.run({ name, content: JSON.stringify(document) });
+  }
+
+  const selectDailyRun = database.prepare("SELECT * FROM daily_runs WHERE run_date = ?");
+  const insertDailyRunUnlessPresent = database.prepare(
+    "INSERT INTO daily_runs (run_date, state, started_at) VALUES (?, 'running', ?) ON CONFLICT (run_date) DO NOTHING",
+  );
+  const upsertRunningDailyRun = database.prepare(`
+    INSERT INTO daily_runs (run_date, state, started_at) VALUES (?, 'running', ?)
+    ON CONFLICT (run_date) DO UPDATE SET
+      state = 'running',
+      started_at = excluded.started_at,
+      finished_at = NULL,
+      job_ads_found = NULL
+  `);
+  const updateDailyRunEnding = database.prepare(
+    "UPDATE daily_runs SET state = :state, finished_at = :finishedAt, job_ads_found = :jobAdsFound WHERE run_date = :runDate",
+  );
+
+  function withJobAds(rows: ContactRow[]): (AdContact & HistoryContact)[] {
+    const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[], toJobAd);
+    const researchByContact = groupByContact(selectResearch.all() as ResearchRow[], toResearchFact);
+    return rows.map((row) =>
+      toContactWithJobAds(row, jobAdsByContact.get(row.id) ?? [], researchByContact.get(row.id) ?? []),
+    );
+  }
 
   return {
     saveFoundJobAd(jobAd: FoundJobAd, seenAt: string) {
@@ -200,11 +278,71 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     },
 
     listAdContacts() {
-      const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[], toJobAd);
-      const researchByContact = groupByContact(selectResearch.all() as ResearchRow[], toResearchFact);
-      return (selectAdContacts.all() as ContactRow[]).map((row) =>
-        toAdContact(row, jobAdsByContact.get(row.id) ?? [], researchByContact.get(row.id) ?? []),
-      );
+      return withJobAds(selectAdContacts.all() as ContactRow[]);
+    },
+
+    listAllContacts() {
+      return withJobAds(selectAllContacts.all() as ContactRow[]);
+    },
+
+    findContact(contactId: number) {
+      const row = selectContact.get({ contactId }) as ContactRow | undefined;
+      if (row === undefined) return null;
+      const [contact] = withJobAds([row]);
+      return contact;
+    },
+
+    setContactStatus(contactId: number, status: ContactStatus) {
+      updateContactStatus.run({ contactId, status });
+    },
+
+    deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]) {
+      inTransaction(database, () => {
+        suppressionMarkers.forEach((marker) => insertSuppressionMarker.run({ marker }));
+        deleteContact.run({ contactId });
+      });
+    },
+
+    isSuppressed(suppressionMarkers: string[]) {
+      return suppressionMarkers.some((marker) => selectSuppressionMarker.get({ marker }) !== undefined);
+    },
+
+    loadTargetProfile() {
+      return loadProfileDocument<TargetProfile>("target-profile");
+    },
+
+    saveTargetProfile(targetProfile: TargetProfile) {
+      saveProfileDocument("target-profile", targetProfile);
+    },
+
+    loadAboutMe() {
+      return loadProfileDocument<AboutMe>("about-me");
+    },
+
+    saveAboutMe(aboutMe: AboutMe) {
+      saveProfileDocument("about-me", aboutMe);
+    },
+
+    findDailyRun(runDate: string) {
+      const row = selectDailyRun.get(runDate) as DailyRunRow | undefined;
+      return row ? toDailyRunRecord(row) : null;
+    },
+
+    claimDailyRun(runDate: string, startedAt: string) {
+      return insertDailyRunUnlessPresent.run(runDate, startedAt).changes > 0;
+    },
+
+    restartDailyRun(runDate: string, startedAt: string) {
+      upsertRunningDailyRun.run(runDate, startedAt);
+    },
+
+    endDailyRun(runDate: string, ending: DailyRunEnding) {
+      updateDailyRunEnding.run({
+        runDate,
+        state: ending.state,
+        finishedAt: ending.finishedAt,
+        jobAdsFound: ending.state === "finished" ? ending.jobAdsFound : null,
+      });
     },
   };
 }

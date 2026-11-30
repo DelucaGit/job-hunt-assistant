@@ -1,30 +1,46 @@
+import type { AboutMe } from "./about-me";
 import { identifyContactPerson } from "./contact";
-import type { AdContact, IdentifiedContactPerson } from "./contact";
+import type { AdContact, HistoryContact, IdentifiedContactPerson } from "./contact";
+import { assertStatusChangeAllowed, belongsInTabs } from "./contact-status";
+import { dailyRunStatusOf, localRunDate } from "./daily-run";
+import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
 import type { Agent, Clock, JobAdSource, Storage } from "./ports";
 import { createRanking } from "./ranking";
+import { suppressionMarkersOf } from "./suppression";
 import type { TargetProfile } from "./target-profile";
 
 const maximumNewContactsPerDailyRun = 10;
 const maximumNewContactsWaiting = 30;
+
+export type ProfileSeed = {
+  targetProfile: TargetProfile;
+  aboutMe: AboutMe;
+};
 
 export type JobHuntCoreDependencies = {
   jobAdSources: JobAdSource[];
   agent: Agent;
   clock: Clock;
   storage: Storage;
-  targetProfile: TargetProfile;
-};
-
-export type DailyRunResult = {
-  jobAdsFound: number;
-  contactsAdded: number;
+  seed: ProfileSeed;
 };
 
 export type JobHuntCore = {
   runDaily(): Promise<DailyRunResult>;
+  runDailyIfDue(): Promise<ScheduledDailyRunOutcome>;
+  dailyRunStatus(): DailyRunStatus;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
+  contactHistory(): HistoryContact[];
+  markContacted(contactId: number): void;
+  markReplied(contactId: number): void;
+  dismiss(contactId: number): void;
+  erase(contactId: number): void;
+  targetProfile(): TargetProfile;
+  editTargetProfile(targetProfile: TargetProfile): void;
+  aboutMe(): AboutMe;
+  editAboutMe(aboutMe: AboutMe): void;
 };
 
 type ContactCandidate = {
@@ -32,16 +48,42 @@ type ContactCandidate = {
   namedPersons: IdentifiedContactPerson[];
 };
 
+function seedProfileOnFirstRun(storage: Storage, seed: ProfileSeed): void {
+  if (storage.loadTargetProfile() === null) {
+    storage.saveTargetProfile(seed.targetProfile);
+  }
+  if (storage.loadAboutMe() === null) {
+    storage.saveAboutMe(seed.aboutMe);
+  }
+}
+
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
-  const { jobAdSources, agent, clock, storage, targetProfile } = dependencies;
-  const ranking = createRanking(targetProfile);
+  const { jobAdSources, agent, clock, storage, seed } = dependencies;
+  seedProfileOnFirstRun(storage, seed);
+
+  function currentTargetProfile(): TargetProfile {
+    return storage.loadTargetProfile() ?? seed.targetProfile;
+  }
+
+  function currentAboutMe(): AboutMe {
+    return storage.loadAboutMe() ?? seed.aboutMe;
+  }
+
+  function currentRanking() {
+    return createRanking(currentTargetProfile());
+  }
 
   async function findJobAdsInAllSources(): Promise<FoundJobAd[]> {
+    const targetProfile = currentTargetProfile();
     const found: FoundJobAd[] = [];
     for (const source of jobAdSources) {
       found.push(...(await source.findJobAds(targetProfile)));
     }
     return found;
+  }
+
+  function isSuppressedAt(person: IdentifiedContactPerson, employerName: string): boolean {
+    return storage.isSuppressed(suppressionMarkersOf(person, [employerName]));
   }
 
   function identifiedPersonsOf(jobAd: FoundJobAd): IdentifiedContactPerson[] {
@@ -52,9 +94,9 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
   function saveJobAdAndLinkKnownContacts(foundJobAd: FoundJobAd, seenAt: string): ContactCandidate {
     const jobAd = storage.saveFoundJobAd(foundJobAd, seenAt);
-    const namedPersons = identifiedPersonsOf(foundJobAd).filter(
-      (person) => !storage.linkKnownContact(person.identityKey, jobAd.id),
-    );
+    const namedPersons = identifiedPersonsOf(foundJobAd)
+      .filter((person) => !isSuppressedAt(person, jobAd.employerName))
+      .filter((person) => !storage.linkKnownContact(person.identityKey, jobAd.id));
     return { jobAd, namedPersons };
   }
 
@@ -65,6 +107,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       .listOrphanAdsAwaitingContactSearch()
       .filter((jobAd) => !namedJobAdIds.has(jobAd.id))
       .map((jobAd) => ({ jobAd, namedPersons: [] }));
+    const ranking = currentRanking();
     return [...withNamedPersons, ...awaitingSearch].sort((first, second) =>
       ranking.compareJobAds(first.jobAd, second.jobAd),
     );
@@ -87,7 +130,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     const found = await agent.findContact(jobAd);
     storage.markContactSearched(jobAd.id, foundAt);
     const person = found && identifyContactPerson(found, jobAd.employerName);
-    if (!found || !person) return 0;
+    if (!found || !person || isSuppressedAt(person, jobAd.employerName)) return 0;
     if (storage.linkKnownContact(person.identityKey, jobAd.id)) return 0;
     storage.saveNewAdContact(
       { ...person, linkedInUrl: found.linkedInUrl, research: found.research },
@@ -110,24 +153,112 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return added;
   }
 
+  async function searchAndSave(): Promise<DailyRunResult> {
+    const foundJobAds = await findJobAdsInAllSources();
+    const seenAt = clock.now().toISOString();
+    const namedCandidates = foundJobAds.map((jobAd) => saveJobAdAndLinkKnownContacts(jobAd, seenAt));
+    const contactsAdded = await addNewContacts(contactCandidates(namedCandidates), seenAt);
+    return { jobAdsFound: foundJobAds.length, contactsAdded };
+  }
+
+  async function performDailyRun(runDate: string): Promise<DailyRunResult> {
+    try {
+      const result = await searchAndSave();
+      storage.endDailyRun(runDate, {
+        state: "finished",
+        finishedAt: clock.now().toISOString(),
+        jobAdsFound: result.jobAdsFound,
+      });
+      return result;
+    } catch (error) {
+      storage.endDailyRun(runDate, { state: "failed", finishedAt: clock.now().toISOString() });
+      throw error;
+    }
+  }
+
+  function existingContact(contactId: number): HistoryContact {
+    const contact = storage.findContact(contactId);
+    if (contact === null) throw new Error(`Contact ${contactId} does not exist.`);
+    return contact;
+  }
+
+  function changeStatus(contactId: number, status: "Contacted" | "Replied"): void {
+    assertStatusChangeAllowed(existingContact(contactId).status, status);
+    storage.setContactStatus(contactId, status);
+  }
+
+  function removeAndSuppress(contact: HistoryContact): void {
+    const employerNames = contact.jobAds.map((jobAd) => jobAd.employerName);
+    storage.deleteContactAndSuppress(contact.id, suppressionMarkersOf(contact, employerNames));
+  }
+
   return {
-    async runDaily() {
-      const foundJobAds = await findJobAdsInAllSources();
-      const seenAt = clock.now().toISOString();
-      const namedCandidates = foundJobAds.map((jobAd) => saveJobAdAndLinkKnownContacts(jobAd, seenAt));
-      const contactsAdded = await addNewContacts(contactCandidates(namedCandidates), seenAt);
-      return { jobAdsFound: foundJobAds.length, contactsAdded };
+    runDaily() {
+      const startedAt = clock.now();
+      const runDate = localRunDate(startedAt);
+      storage.restartDailyRun(runDate, startedAt.toISOString());
+      return performDailyRun(runDate);
+    },
+
+    async runDailyIfDue() {
+      const startedAt = clock.now();
+      const runDate = localRunDate(startedAt);
+      if (!storage.claimDailyRun(runDate, startedAt.toISOString())) {
+        return { ran: false };
+      }
+      return { ran: true, ...(await performDailyRun(runDate)) };
+    },
+
+    dailyRunStatus() {
+      const now = clock.now();
+      return dailyRunStatusOf(storage.findDailyRun(localRunDate(now)), now);
     },
 
     orphanAds() {
-      return storage.listOrphanAds().sort(ranking.compareJobAds);
+      return storage.listOrphanAds().sort(currentRanking().compareJobAds);
     },
 
     adContacts() {
+      const ranking = currentRanking();
       return storage
         .listAdContacts()
+        .filter((contact) => belongsInTabs(contact.status))
         .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
         .sort(ranking.compareAdContacts);
+    },
+
+    contactHistory() {
+      return storage.listAllContacts().filter((contact) => !belongsInTabs(contact.status));
+    },
+
+    markContacted(contactId) {
+      changeStatus(contactId, "Contacted");
+    },
+
+    markReplied(contactId) {
+      changeStatus(contactId, "Replied");
+    },
+
+    dismiss(contactId) {
+      const contact = existingContact(contactId);
+      assertStatusChangeAllowed(contact.status, "Dismissed");
+      removeAndSuppress(contact);
+    },
+
+    erase(contactId) {
+      removeAndSuppress(existingContact(contactId));
+    },
+
+    targetProfile: currentTargetProfile,
+
+    editTargetProfile(targetProfile) {
+      storage.saveTargetProfile(targetProfile);
+    },
+
+    aboutMe: currentAboutMe,
+
+    editAboutMe(aboutMe) {
+      storage.saveAboutMe(aboutMe);
     },
   };
 }

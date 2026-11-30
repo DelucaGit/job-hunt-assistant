@@ -32,6 +32,20 @@ const migrations: string[] = [
      PRIMARY KEY (contact_id, job_ad_id)
    );
    CREATE INDEX contact_job_ads_by_job_ad ON contact_job_ads (job_ad_id);`,
+  `CREATE TABLE profile_documents (
+     name TEXT PRIMARY KEY,
+     content TEXT NOT NULL
+   );`,
+  `CREATE TABLE daily_runs (
+     run_date TEXT PRIMARY KEY,
+     state TEXT NOT NULL CHECK (state IN ('running', 'finished', 'failed')),
+     started_at TEXT NOT NULL,
+     finished_at TEXT,
+     job_ads_found INTEGER
+   );`,
+  `CREATE TABLE suppression_markers (
+     marker TEXT PRIMARY KEY
+   );`,
   `ALTER TABLE job_ads ADD COLUMN employer_organization_number TEXT;
    ALTER TABLE job_ads ADD COLUMN remote INTEGER NOT NULL DEFAULT 0;
    ALTER TABLE job_ads ADD COLUMN requires_experience INTEGER;

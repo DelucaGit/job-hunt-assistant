@@ -1,6 +1,6 @@
 import type { AdContact } from "./contact";
 import type { JobAd } from "./job-ad";
-import type { TargetProfile } from "./target-profile";
+import type { Seniority, TargetProfile } from "./target-profile";
 
 type Rank = number[];
 
@@ -10,13 +10,15 @@ export type Ranking = {
 };
 
 const juniorTitlePattern = /junior|trainee|graduate|nyexaminerad|entry[- ]level/i;
+const seniorTitlePattern = /senior|lead|principal|architect|arkitekt|expert/i;
 
-function isPublicEmployer(jobAd: JobAd): boolean {
-  return jobAd.employerOrganizationNumber?.startsWith("2") ?? false;
+function seniorityOf(jobAd: JobAd): Seniority {
+  if (juniorTitlePattern.test(jobAd.title) || jobAd.requiresExperience === false) return "junior";
+  return seniorTitlePattern.test(jobAd.title) ? "senior" : "mid";
 }
 
-function isJuniorRole(jobAd: JobAd): boolean {
-  return juniorTitlePattern.test(jobAd.title) || jobAd.requiresExperience === false;
+function employerTypeOf(jobAd: JobAd): "private" | "public" {
+  return jobAd.employerOrganizationNumber?.startsWith("2") ? "public" : "private";
 }
 
 function compareRanks(first: Rank, second: Rank): number {
@@ -32,8 +34,17 @@ export function createRanking(targetProfile: TargetProfile): Ranking {
     return jobAd.remote ? 1 : 2;
   }
 
+  function seniorityTier(jobAd: JobAd): number {
+    return seniorityOf(jobAd) === targetProfile.seniority.preferred ? 0 : 1;
+  }
+
+  function employerTier(jobAd: JobAd): number {
+    const preference = targetProfile.employerPreference;
+    return preference === "any" || employerTypeOf(jobAd) === preference ? 0 : 1;
+  }
+
   function rankOf(jobAd: JobAd): Rank {
-    return [locationTier(jobAd), isJuniorRole(jobAd) ? 0 : 1, isPublicEmployer(jobAd) ? 1 : 0];
+    return [locationTier(jobAd), seniorityTier(jobAd), employerTier(jobAd)];
   }
 
   function compareJobAds(first: JobAd, second: JobAd): number {

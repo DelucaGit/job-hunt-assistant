@@ -1,5 +1,13 @@
 export { createJobHuntCore } from "./job-hunt-core";
-export type { DailyRunResult, JobHuntCore, JobHuntCoreDependencies } from "./job-hunt-core";
+export type { JobHuntCore, JobHuntCoreDependencies, ProfileSeed } from "./job-hunt-core";
+export type { AboutMe } from "./about-me";
+export type {
+  DailyRunEnding,
+  DailyRunRecord,
+  DailyRunResult,
+  DailyRunStatus,
+  ScheduledDailyRunOutcome,
+} from "./daily-run";
 export type {
   AdContact,
   Contact,
@@ -8,9 +16,13 @@ export type {
   ContactResearchFact,
   ContactStatus,
   FoundContact,
+  HistoryContact,
   IdentifiedContactPerson,
   IdentifiedFoundContact,
 } from "./contact";
+export { allowedStatusChanges } from "./contact-status";
+export type { StatusChange } from "./contact-status";
 export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
 export type { Agent, Clock, JobAdSource, Storage } from "./ports";
-export type { TargetLocation, TargetProfile } from "./target-profile";
+export { employerTypes, seniorities } from "./target-profile";
+export type { EmployerType, Seniority, TargetLocation, TargetProfile } from "./target-profile";

@@ -11,6 +11,8 @@
     "build": "next build",
     "start": "next start",
     "daily-run": "tsx scripts/daily-run.ts",
+    "schedule:register": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/register-daily-run.ps1",
+    "schedule:unregister": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/unregister-daily-run.ps1",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

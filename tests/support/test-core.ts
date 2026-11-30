@@ -1,14 +1,20 @@
 import { createJobHuntCore } from "@/core";
-import type { FoundJobAd, TargetProfile } from "@/core";
+import type { FoundJobAd, ProfileSeed } from "@/core";
 import { openDatabase } from "@/adapters/sqlite/database";
 import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
 import { ControllableClock } from "./controllable-clock";
 import { FakeAgent } from "./fake-agent";
 import { FakeJobAdSource } from "./fake-job-ad-source";
 
-const testTargetProfile: TargetProfile = {
-  locations: [{ name: "Växjö", platsbankenMunicipalityId: "mmot_H3A_auW" }],
-  includeRemote: true,
+const testProfileSeed: ProfileSeed = {
+  targetProfile: {
+    roles: ["Frontend developer"],
+    seniority: { preferred: "junior", acceptsOthers: true },
+    locations: [{ name: "Växjö", platsbankenMunicipalityId: "mmot_H3A_auW" }],
+    includeRemote: true,
+    employerPreference: "private",
+  },
+  aboutMe: { text: "A developer in Växjö.", ownMessages: [] },
 };
 
 export function createTestCore() {
@@ -21,7 +27,7 @@ export function createTestCore() {
     agent,
     clock,
     storage,
-    targetProfile: testTargetProfile,
+    seed: testProfileSeed,
   });
   return { core, jobAdSource, agent, clock };
 }

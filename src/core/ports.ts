@@ -1,11 +1,14 @@
+import type { AboutMe } from "./about-me";
 import type {
   AdContact,
   ContactPerson,
   ContactProfile,
   ContactStatus,
   FoundContact,
+  HistoryContact,
   IdentifiedFoundContact,
 } from "./contact";
+import type { DailyRunEnding, DailyRunRecord } from "./daily-run";
 import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
 
@@ -31,4 +34,17 @@ export interface Storage {
   listOrphanAds(): OrphanAd[];
   listOrphanAdsAwaitingContactSearch(): OrphanAd[];
   listAdContacts(): AdContact[];
+  listAllContacts(): HistoryContact[];
+  findContact(contactId: number): HistoryContact | null;
+  setContactStatus(contactId: number, status: ContactStatus): void;
+  deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
+  isSuppressed(suppressionMarkers: string[]): boolean;
+  loadTargetProfile(): TargetProfile | null;
+  saveTargetProfile(targetProfile: TargetProfile): void;
+  loadAboutMe(): AboutMe | null;
+  saveAboutMe(aboutMe: AboutMe): void;
+  findDailyRun(runDate: string): DailyRunRecord | null;
+  claimDailyRun(runDate: string, startedAt: string): boolean;
+  restartDailyRun(runDate: string, startedAt: string): void;
+  endDailyRun(runDate: string, ending: DailyRunEnding): void;
 }
