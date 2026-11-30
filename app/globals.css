@@ -141,3 +141,76 @@ a {
 .empty {
   color: var(--muted);
 }
+
+.settings-links {
+  display: flex;
+  gap: 16px;
+}
+
+.settings-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.settings-form label {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-form label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-form fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.settings-form textarea,
+.settings-form select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.form-actions button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+
+.form-actions button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.save-status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.save-status-failed {
+  color: var(--danger);
+}

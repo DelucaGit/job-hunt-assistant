@@ -29,7 +29,11 @@ Press **Run now** in the app to start a Daily Run by hand.
 npm run daily-run
 ```
 
-The Daily Run fetches Job Ads from Platsbanken that match the Target Profile in `seed/target-profile.json` and stores them in `data/job-hunt.db`. Running it again updates the same Job Ads instead of adding duplicates. Set `JOB_HUNT_DB` to use another database file.
+The Daily Run fetches Job Ads from Platsbanken that match the Target Profile and stores them in `data/job-hunt.db`. Running it again updates the same Job Ads instead of adding duplicates. Set `JOB_HUNT_DB` to use another database file.
+
+## Target Profile and About Me
+
+Edit them in the app under **Target Profile** and **About Me**. They are stored in the database. On the first run they are seeded from `seed/target-profile.json` and `ABOUT-ME.md`; after that, edits in the app win and the seed files are no longer used.
 
 ## Test and typecheck
 
@@ -45,5 +49,5 @@ npm run typecheck
 - `src/composition/`: wires the real adapters to the core for the app and the script.
 - `app/`: the Next.js App Router UI.
 - `scripts/`: the Daily Run script and the app launcher.
-- `seed/`: the seed Target Profile.
+- `seed/`: the Target Profile used to seed the database on the first run.
 - `tests/`: tests through the core's interface, with a fake Job Ad source, a controllable clock and in-memory SQLite (`tests/support/`).
