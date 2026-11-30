@@ -16,6 +16,22 @@ const migrations: string[] = [
      last_seen_at TEXT NOT NULL,
      UNIQUE (source, source_id)
    );`,
+  `CREATE TABLE contacts (
+     id INTEGER PRIMARY KEY,
+     identity_key TEXT NOT NULL UNIQUE,
+     name TEXT NOT NULL,
+     title TEXT,
+     email TEXT,
+     phone TEXT,
+     status TEXT NOT NULL DEFAULT 'New',
+     found_at TEXT NOT NULL
+   );
+   CREATE TABLE contact_job_ads (
+     contact_id INTEGER NOT NULL REFERENCES contacts (id) ON DELETE CASCADE,
+     job_ad_id INTEGER NOT NULL REFERENCES job_ads (id) ON DELETE CASCADE,
+     PRIMARY KEY (contact_id, job_ad_id)
+   );
+   CREATE INDEX contact_job_ads_by_job_ad ON contact_job_ads (job_ad_id);`,
 ];
 
 export function migrate(database: DatabaseSync): void {

@@ -1,3 +1,4 @@
+import type { AdContact, IdentifiedContactPerson } from "./contact";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
 
@@ -10,6 +11,8 @@ export interface Clock {
 }
 
 export interface Storage {
-  saveFoundJobAd(jobAd: FoundJobAd, seenAt: string): void;
+  saveFoundJobAd(jobAd: FoundJobAd, seenAt: string): number;
+  saveAdContact(person: IdentifiedContactPerson, jobAdId: number, foundAt: string): void;
   listOrphanAds(): OrphanAd[];
+  listAdContacts(): AdContact[];
 }
