@@ -31,6 +31,12 @@ npm run daily-run
 
 The Daily Run fetches Job Ads from Platsbanken that match the Target Profile and stores them in `data/job-hunt.db`. Running it again updates the same Job Ads instead of adding duplicates. Set `JOB_HUNT_DB` to use another database file.
 
+## Target Companies and Cold Contacts
+
+The first Daily Run asks the agent for employers with developers in the Target Profile's locations (Växjö first) and saves them as Target Companies. Every employer with a Job Ad is added automatically. Under **Target Companies** you can add your own companies, remove one (it is not added back automatically), or block any company. Job Ads and Contacts from a Blocked Company never appear in any tab.
+
+After Ad Contacts, the Daily Run uses what is left of the daily limit to look for one Cold Contact per Target Company, preferring developer managers or CTOs, then tech leads, then IT recruiters, then developers. Each Target Company is searched at most once every 30 days. Växjö companies come first, then remote ones, then the rest of Sweden.
+
 ## Target Profile and About Me
 
 Edit them in the app under **Target Profile** and **About Me**. They are stored in the database. On the first run they are seeded from `seed/target-profile.json` and `ABOUT-ME.md`; after that, edits in the app win and the seed files are no longer used.
