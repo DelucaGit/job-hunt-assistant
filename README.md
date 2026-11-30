@@ -35,6 +35,33 @@ The Daily Run fetches Job Ads from Platsbanken that match the Target Profile and
 
 Edit them in the app under **Target Profile** and **About Me**. They are stored in the database. On the first run they are seeded from `seed/target-profile.json` and `ABOUT-ME.md`; after that, edits in the app win and the seed files are no longer used.
 
+There is at most one Daily Run per calendar day (local date). If today's Daily Run has already happened, or has already failed, the script skips it. Use `npm run daily-run -- --force` to run it again anyway; **Run now** in the app always runs.
+
+## Schedule the Daily Run
+
+```sh
+npm run schedule:register
+```
+
+This registers the Windows Task Scheduler task `\JobHuntAssistant\DailyRun`. It runs `scripts\daily-run.cmd` every day at 07:00 and 2 minutes after you log on, only while you are logged on (the Daily Run needs your Claude Code login). If the computer was off at 07:00, the task runs as soon as it can. Output is appended to `logs\daily-run.log`. Running the command again replaces the task instead of adding a second one. If Windows answers "Access is denied", run it once from a PowerShell started as administrator; the task still runs as you, without admin rights.
+
+Opening the app also starts today's Daily Run if it has not happened yet. While a Daily Run is in progress the app stays usable and shows **Searching…**; a failed run shows "Try again later".
+
+Missed days are not caught up: after several days offline there is still only one Daily Run, for today.
+
+```sh
+npm run schedule:unregister
+```
+
+This removes the task. To inspect it or start it by hand:
+
+```powershell
+Get-ScheduledTask -TaskPath "\JobHuntAssistant\" | Get-ScheduledTaskInfo
+Start-ScheduledTask -TaskPath "\JobHuntAssistant\" -TaskName "DailyRun"
+```
+
+`LastTaskResult` 0 means the last run succeeded; anything else means you should check `logs\daily-run.log`.
+
 ## Test and typecheck
 
 ```sh
@@ -48,6 +75,6 @@ npm run typecheck
 - `src/adapters/`: the edge. Platsbanken Job Ad source, system clock and SQLite storage.
 - `src/composition/`: wires the real adapters to the core for the app and the script.
 - `app/`: the Next.js App Router UI.
-- `scripts/`: the Daily Run script and the app launcher.
+- `scripts/`: the Daily Run script, the app launcher, and the scripts that register and remove the scheduled task.
 - `seed/`: the Target Profile used to seed the database on the first run.
 - `tests/`: tests through the core's interface, with a fake Job Ad source, a controllable clock and in-memory SQLite (`tests/support/`).

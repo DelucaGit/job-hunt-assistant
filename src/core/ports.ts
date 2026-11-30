@@ -1,5 +1,6 @@
 import type { AboutMe } from "./about-me";
 import type { AdContact, IdentifiedContactPerson } from "./contact";
+import type { DailyRunEnding, DailyRunRecord } from "./daily-run";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
 
@@ -20,4 +21,8 @@ export interface Storage {
   saveTargetProfile(targetProfile: TargetProfile): void;
   loadAboutMe(): AboutMe | null;
   saveAboutMe(aboutMe: AboutMe): void;
+  findDailyRun(runDate: string): DailyRunRecord | null;
+  claimDailyRun(runDate: string, startedAt: string): boolean;
+  restartDailyRun(runDate: string, startedAt: string): void;
+  endDailyRun(runDate: string, ending: DailyRunEnding): void;
 }

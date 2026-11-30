@@ -36,6 +36,13 @@ const migrations: string[] = [
      name TEXT PRIMARY KEY,
      content TEXT NOT NULL
    );`,
+  `CREATE TABLE daily_runs (
+     run_date TEXT PRIMARY KEY,
+     state TEXT NOT NULL CHECK (state IN ('running', 'finished', 'failed')),
+     started_at TEXT NOT NULL,
+     finished_at TEXT,
+     job_ads_found INTEGER
+   );`,
 ];
 
 export function migrate(database: DatabaseSync): void {

@@ -3,6 +3,8 @@ import type {
   AboutMe,
   AdContact,
   ContactStatus,
+  DailyRunEnding,
+  DailyRunRecord,
   FoundJobAd,
   IdentifiedContactPerson,
   JobAd,
@@ -54,6 +56,27 @@ function toJobAd(row: JobAdRow): JobAd {
     firstSeenAt: row.first_seen_at,
     lastSeenAt: row.last_seen_at,
   };
+}
+
+type DailyRunRow = {
+  run_date: string;
+  state: DailyRunRecord["state"];
+  started_at: string;
+  finished_at: string | null;
+  job_ads_found: number | null;
+};
+
+function toDailyRunRecord(row: DailyRunRow): DailyRunRecord {
+  const runDate = row.run_date;
+  const startedAt = row.started_at;
+  if (row.state === "running") {
+    return { runDate, state: "running", startedAt };
+  }
+  const finishedAt = row.finished_at ?? startedAt;
+  if (row.state === "failed") {
+    return { runDate, state: "failed", startedAt, finishedAt };
+  }
+  return { runDate, state: "finished", startedAt, finishedAt, jobAdsFound: row.job_ads_found ?? 0 };
 }
 
 function toAdContact(row: ContactRow, jobAds: JobAd[]): AdContact {
@@ -135,6 +158,22 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     upsertProfileDocument.run({ name, content: JSON.stringify(document) });
   }
 
+  const selectDailyRun = database.prepare("SELECT * FROM daily_runs WHERE run_date = ?");
+  const insertDailyRunUnlessPresent = database.prepare(
+    "INSERT INTO daily_runs (run_date, state, started_at) VALUES (?, 'running', ?) ON CONFLICT (run_date) DO NOTHING",
+  );
+  const upsertRunningDailyRun = database.prepare(`
+    INSERT INTO daily_runs (run_date, state, started_at) VALUES (?, 'running', ?)
+    ON CONFLICT (run_date) DO UPDATE SET
+      state = 'running',
+      started_at = excluded.started_at,
+      finished_at = NULL,
+      job_ads_found = NULL
+  `);
+  const updateDailyRunEnding = database.prepare(
+    "UPDATE daily_runs SET state = :state, finished_at = :finishedAt, job_ads_found = :jobAdsFound WHERE run_date = :runDate",
+  );
+
   return {
     saveFoundJobAd(jobAd: FoundJobAd, seenAt: string) {
       const { contactPersons, ...columns } = jobAd;
@@ -174,6 +213,28 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     saveAboutMe(aboutMe: AboutMe) {
       saveProfileDocument("about-me", aboutMe);
+    },
+
+    findDailyRun(runDate: string) {
+      const row = selectDailyRun.get(runDate) as DailyRunRow | undefined;
+      return row ? toDailyRunRecord(row) : null;
+    },
+
+    claimDailyRun(runDate: string, startedAt: string) {
+      return insertDailyRunUnlessPresent.run(runDate, startedAt).changes > 0;
+    },
+
+    restartDailyRun(runDate: string, startedAt: string) {
+      upsertRunningDailyRun.run(runDate, startedAt);
+    },
+
+    endDailyRun(runDate: string, ending: DailyRunEnding) {
+      updateDailyRunEnding.run({
+        runDate,
+        state: ending.state,
+        finishedAt: ending.finishedAt,
+        jobAdsFound: ending.state === "finished" ? ending.jobAdsFound : null,
+      });
     },
   };
 }
