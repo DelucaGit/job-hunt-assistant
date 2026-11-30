@@ -1,16 +1,11 @@
 import type { AboutMe } from "./about-me";
-import type { ContactPerson } from "./contact";
+import type { ContactPerson, ContactResearchFact } from "./contact";
 import type { JobAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
 
 export type Channel = "Email";
 
 export type MessageLanguage = "Swedish" | "English";
-
-export type ResearchFactForDraft = {
-  fact: string;
-  source: string;
-};
 
 export type MessageDraftRequest = {
   channel: Channel;
@@ -19,7 +14,7 @@ export type MessageDraftRequest = {
   targetProfile: TargetProfile;
   contact: ContactPerson;
   jobAds: JobAd[];
-  contactResearch?: ResearchFactForDraft[];
+  contactResearch?: ContactResearchFact[];
 };
 
 export type WrittenMessage = {

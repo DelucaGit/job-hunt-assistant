@@ -8,7 +8,18 @@ export type {
   DailyRunStatus,
   ScheduledDailyRunOutcome,
 } from "./daily-run";
-export type { AdContact, Contact, ContactPerson, ContactStatus, HistoryContact, IdentifiedContactPerson } from "./contact";
+export type {
+  AdContact,
+  Contact,
+  ContactPerson,
+  ContactProfile,
+  ContactResearchFact,
+  ContactStatus,
+  FoundContact,
+  HistoryContact,
+  IdentifiedContactPerson,
+  IdentifiedFoundContact,
+} from "./contact";
 export { allowedStatusChanges } from "./contact-status";
 export type { StatusChange } from "./contact-status";
 export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
@@ -18,10 +29,9 @@ export type {
   MessageDraft,
   MessageDraftRequest,
   MessageLanguage,
-  ResearchFactForDraft,
   SentMessage,
   WrittenMessage,
 } from "./message-draft";
-export type { Clock, JobAdSource, MessageWriter, Storage } from "./ports";
+export type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 export { employerTypes, seniorities } from "./target-profile";
 export type { EmployerType, Seniority, TargetLocation, TargetProfile } from "./target-profile";

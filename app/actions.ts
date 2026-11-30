@@ -29,7 +29,10 @@ export async function runDailyNow(): Promise<DailyRunState> {
   try {
     const result = await sharedAppCore().runDaily();
     revalidatePath("/", "layout");
-    return { status: "finished", message: `Daily Run finished: ${result.jobAdsFound} Job Ads found.` };
+    return {
+      status: "finished",
+      message: `Daily Run finished: ${result.jobAdsFound} Job Ads found, ${result.contactsAdded} new Contacts.`,
+    };
   } catch (error) {
     console.error("Daily Run failed", error);
     return { status: "failed", message: tryAgainLater };

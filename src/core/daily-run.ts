@@ -1,5 +1,6 @@
 export type DailyRunResult = {
   jobAdsFound: number;
+  contactsAdded: number;
 };
 
 export type ScheduledDailyRunOutcome = ({ ran: true } & DailyRunResult) | { ran: false };

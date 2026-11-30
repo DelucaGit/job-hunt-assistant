@@ -46,6 +46,18 @@ const migrations: string[] = [
   `CREATE TABLE suppression_markers (
      marker TEXT PRIMARY KEY
    );`,
+  `ALTER TABLE job_ads ADD COLUMN employer_organization_number TEXT;
+   ALTER TABLE job_ads ADD COLUMN remote INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE job_ads ADD COLUMN requires_experience INTEGER;
+   ALTER TABLE job_ads ADD COLUMN contact_searched_at TEXT;
+   ALTER TABLE contacts ADD COLUMN linkedin_url TEXT;
+   CREATE TABLE contact_research (
+     id INTEGER PRIMARY KEY,
+     contact_id INTEGER NOT NULL REFERENCES contacts (id) ON DELETE CASCADE,
+     fact TEXT NOT NULL,
+     source_url TEXT NOT NULL
+   );
+   CREATE INDEX contact_research_by_contact ON contact_research (contact_id);`,
   `ALTER TABLE job_ads ADD COLUMN description TEXT;
    CREATE TABLE message_drafts (
      contact_id INTEGER PRIMARY KEY REFERENCES contacts (id) ON DELETE CASCADE,

@@ -1,6 +1,6 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { allowedStatusChanges } from "@/core";
-import type { Contact, JobAd } from "@/core";
+import type { Contact, ContactResearchFact, JobAd } from "@/core";
 import { ContactActions } from "./contact-actions";
 import { MessageDraftPanel } from "./message-draft-panel";
 
@@ -41,6 +41,41 @@ function ContactDetails({ contact }: { contact: Contact }) {
   );
 }
 
+function ContactResearchList({ research }: { research: ContactResearchFact[] }) {
+  if (research.length === 0) return null;
+  return (
+    <ul className="research">
+      {research.map((item, index) => (
+        <li key={index}>
+          {item.fact}{" "}
+          <a className="source" href={item.sourceUrl} target="_blank" rel="noreferrer">
+            source
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function linkedInPeopleSearchUrl(contact: ContactWithJobAds): string {
+  const employerName = contact.jobAds[0]?.employerName ?? "";
+  const keywords = `${contact.name} ${employerName}`.trim();
+  return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords)}`;
+}
+
+function OpenProfileLink({ contact }: { contact: ContactWithJobAds }) {
+  return (
+    <a
+      className="profile-link"
+      href={contact.linkedInUrl ?? linkedInPeopleSearchUrl(contact)}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {contact.linkedInUrl ? "Open profile" : "Find profile"}
+    </a>
+  );
+}
+
 function canWriteEmailTo(contact: Contact): boolean {
   return contact.email !== null && allowedStatusChanges(contact.status).includes("Contacted");
 }
@@ -66,6 +101,8 @@ export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
             ))}
           </ul>
         )}
+        <ContactResearchList research={contact.research} />
+        <OpenProfileLink contact={contact} />
       </div>
       <ContactActions
         contactId={contact.id}

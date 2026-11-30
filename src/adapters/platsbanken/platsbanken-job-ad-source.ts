@@ -9,11 +9,12 @@ type PlatsbankenAd = {
   webpage_url: string;
   headline: string | null;
   publication_date: string;
+  employer: { name: string | null; organization_number: string | null } | null;
   description: { text: string | null } | null;
-  employer: { name: string | null } | null;
   application_details: { url: string | null; email: string | null } | null;
   workplace_address: { municipality: string | null; city: string | null } | null;
   application_contacts: PlatsbankenContact[] | null;
+  experience_required: boolean | null;
 };
 
 type PlatsbankenContact = {
@@ -28,16 +29,24 @@ type PlatsbankenSearchResponse = {
   hits: PlatsbankenAd[];
 };
 
-function searchesFor(targetProfile: TargetProfile): URLSearchParams[] {
+type Search = {
+  parameters: URLSearchParams;
+  remote: boolean;
+};
+
+function searchesFor(targetProfile: TargetProfile): Search[] {
   const base = {
     "occupation-group": softwareDeveloperOccupationGroupId,
     limit: maximumAdsPerSearch,
     sort: "pubdate-desc",
   };
-  const locationSearches = targetProfile.locations.map(
-    (location) => new URLSearchParams({ ...base, municipality: location.platsbankenMunicipalityId }),
-  );
-  const remoteSearches = targetProfile.includeRemote ? [new URLSearchParams({ ...base, remote: "true" })] : [];
+  const locationSearches = targetProfile.locations.map((location) => ({
+    parameters: new URLSearchParams({ ...base, municipality: location.platsbankenMunicipalityId }),
+    remote: false,
+  }));
+  const remoteSearches = targetProfile.includeRemote
+    ? [{ parameters: new URLSearchParams({ ...base, remote: "true" }), remote: true }]
+    : [];
   return [...locationSearches, ...remoteSearches];
 }
 
@@ -66,13 +75,16 @@ function toContactPerson(contact: PlatsbankenContact): ContactPerson {
   };
 }
 
-function toFoundJobAd(ad: PlatsbankenAd): FoundJobAd {
+function toFoundJobAd(ad: PlatsbankenAd, remote: boolean): FoundJobAd {
   return {
     source: "platsbanken",
     sourceId: ad.id,
     title: ad.headline ?? "Untitled Job Ad",
     employerName: ad.employer?.name ?? "Unknown employer",
+    employerOrganizationNumber: ad.employer?.organization_number ?? null,
     location: ad.workplace_address?.municipality ?? ad.workplace_address?.city ?? null,
+    remote,
+    requiresExperience: ad.experience_required ?? null,
     adUrl: ad.webpage_url,
     applyUrl: applyUrlOf(ad),
     publishedAt: ad.publication_date,
@@ -83,12 +95,12 @@ function toFoundJobAd(ad: PlatsbankenAd): FoundJobAd {
 
 export class PlatsbankenJobAdSource implements JobAdSource {
   async findJobAds(targetProfile: TargetProfile): Promise<FoundJobAd[]> {
-    const adsById = new Map<string, PlatsbankenAd>();
-    for (const parameters of searchesFor(targetProfile)) {
+    const adsById = new Map<string, FoundJobAd>();
+    for (const { parameters, remote } of searchesFor(targetProfile)) {
       for (const ad of await search(parameters)) {
-        adsById.set(ad.id, ad);
+        adsById.set(ad.id, toFoundJobAd(ad, remote || adsById.get(ad.id)?.remote === true));
       }
     }
-    return [...adsById.values()].map(toFoundJobAd);
+    return [...adsById.values()];
   }
 }

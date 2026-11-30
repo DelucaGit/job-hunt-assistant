@@ -32,7 +32,7 @@ function describeJobAd(jobAd: JobAd): string {
 function describeResearch(request: MessageDraftRequest): string {
   const facts = request.contactResearch ?? [];
   if (facts.length === 0) return "None gathered.";
-  return facts.map((fact) => `- ${fact.fact} (source: ${fact.source})`).join("\n");
+  return facts.map((fact) => `- ${fact.fact} (source: ${fact.sourceUrl})`).join("\n");
 }
 
 function describeOwnMessages(request: MessageDraftRequest): string {

@@ -13,7 +13,21 @@ export type IdentifiedContactPerson = ContactPerson & {
   identityKey: string;
 };
 
-export type Contact = ContactPerson & {
+export type ContactResearchFact = {
+  fact: string;
+  sourceUrl: string;
+};
+
+export type ContactProfile = {
+  linkedInUrl: string | null;
+  research: ContactResearchFact[];
+};
+
+export type FoundContact = ContactPerson & ContactProfile;
+
+export type IdentifiedFoundContact = IdentifiedContactPerson & ContactProfile;
+
+export type Contact = FoundContact & {
   id: number;
   status: ContactStatus;
   foundAt: string;
