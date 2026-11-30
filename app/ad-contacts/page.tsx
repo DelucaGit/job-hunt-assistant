@@ -1,5 +1,5 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
-import type { AdContact, JobAd } from "@/core";
+import type { AdContact, ContactResearchFact, JobAd } from "@/core";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +38,36 @@ function ContactDetails({ contact }: { contact: AdContact }) {
   );
 }
 
+function ContactResearchList({ research }: { research: ContactResearchFact[] }) {
+  if (research.length === 0) return null;
+  return (
+    <ul className="research">
+      {research.map((item, index) => (
+        <li key={index}>
+          {item.fact}{" "}
+          <a className="source" href={item.sourceUrl} target="_blank" rel="noreferrer">
+            source
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function linkedInPeopleSearchUrl(contact: AdContact): string {
+  const employerName = contact.jobAds[0]?.employerName ?? "";
+  const keywords = `${contact.name} ${employerName}`.trim();
+  return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords)}`;
+}
+
+function OpenProfileLink({ contact }: { contact: AdContact }) {
+  return (
+    <a href={contact.linkedInUrl ?? linkedInPeopleSearchUrl(contact)} target="_blank" rel="noreferrer">
+      {contact.linkedInUrl ? "Open profile" : "Find profile"}
+    </a>
+  );
+}
+
 function AdContactRow({ contact }: { contact: AdContact }) {
   return (
     <li className="item">
@@ -51,6 +81,10 @@ function AdContactRow({ contact }: { contact: AdContact }) {
             <LinkedJobAd key={ad.id} ad={ad} />
           ))}
         </ul>
+        <ContactResearchList research={contact.research} />
+      </div>
+      <div className="actions">
+        <OpenProfileLink contact={contact} />
       </div>
     </li>
   );
