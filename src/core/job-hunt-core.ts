@@ -5,7 +5,9 @@ import { assertStatusChangeAllowed, belongsInTabs } from "./contact-status";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
-import type { Clock, JobAdSource, Storage } from "./ports";
+import { chooseChannel, chooseMessageLanguage } from "./message-draft";
+import type { FinalMessage, MessageDraft, SentMessage } from "./message-draft";
+import type { Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 import { suppressionMarkersOf } from "./suppression";
 import type { TargetProfile } from "./target-profile";
 
@@ -16,6 +18,7 @@ export type ProfileSeed = {
 
 export type JobHuntCoreDependencies = {
   jobAdSources: JobAdSource[];
+  messageWriter: MessageWriter;
   clock: Clock;
   storage: Storage;
   seed: ProfileSeed;
@@ -32,6 +35,10 @@ export type JobHuntCore = {
   markReplied(contactId: number): void;
   dismiss(contactId: number): void;
   erase(contactId: number): void;
+  generateMessageDraft(contactId: number): Promise<MessageDraft>;
+  messageDraft(contactId: number): MessageDraft | null;
+  markSent(contactId: number, finalMessage: FinalMessage): void;
+  sentMessages(contactId: number): SentMessage[];
   targetProfile(): TargetProfile;
   editTargetProfile(targetProfile: TargetProfile): void;
   aboutMe(): AboutMe;
@@ -48,7 +55,7 @@ function seedProfileOnFirstRun(storage: Storage, seed: ProfileSeed): void {
 }
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
-  const { jobAdSources, clock, storage, seed } = dependencies;
+  const { jobAdSources, messageWriter, clock, storage, seed } = dependencies;
   seedProfileOnFirstRun(storage, seed);
 
   function currentTargetProfile(): TargetProfile {
@@ -115,6 +122,26 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     storage.deleteContactAndSuppress(contact.id, suppressionMarkersOf(contact, employerNames));
   }
 
+  async function writeMessageDraft(contact: HistoryContact): Promise<MessageDraft> {
+    const channel = chooseChannel(contact);
+    const language = chooseMessageLanguage(contact.jobAds, null);
+    const written = await messageWriter.writeMessage({
+      channel,
+      language,
+      aboutMe: currentAboutMe(),
+      targetProfile: currentTargetProfile(),
+      contact: { name: contact.name, title: contact.title, email: contact.email, phone: contact.phone },
+      jobAds: contact.jobAds,
+    });
+    return { ...written, contactId: contact.id, channel, language, generatedAt: clock.now().toISOString() };
+  }
+
+  function existingMessageDraft(contactId: number): MessageDraft {
+    const draft = storage.findMessageDraft(contactId);
+    if (draft === null) throw new Error(`Contact ${contactId} has no Message Draft.`);
+    return draft;
+  }
+
   return {
     runDaily() {
       const startedAt = clock.now();
@@ -165,6 +192,37 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
     erase(contactId) {
       removeAndSuppress(existingContact(contactId));
+    },
+
+    async generateMessageDraft(contactId) {
+      const draft = await writeMessageDraft(existingContact(contactId));
+      storage.saveMessageDraft(draft);
+      return draft;
+    },
+
+    messageDraft(contactId) {
+      return storage.findMessageDraft(contactId);
+    },
+
+    markSent(contactId, finalMessage) {
+      assertStatusChangeAllowed(existingContact(contactId).status, "Contacted");
+      const draft = existingMessageDraft(contactId);
+      storage.recordSentMessage(
+        {
+          contactId,
+          channel: draft.channel,
+          language: draft.language,
+          subject: finalMessage.subject,
+          body: finalMessage.body,
+          draftBody: draft.body,
+          sentAt: clock.now().toISOString(),
+        },
+        "Contacted",
+      );
+    },
+
+    sentMessages(contactId) {
+      return storage.listSentMessages(contactId);
     },
 
     targetProfile: currentTargetProfile,

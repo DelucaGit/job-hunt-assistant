@@ -4,6 +4,7 @@ import { openDatabase } from "@/adapters/sqlite/database";
 import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
 import { ControllableClock } from "./controllable-clock";
 import { FakeJobAdSource } from "./fake-job-ad-source";
+import { FakeMessageWriter } from "./fake-message-writer";
 
 const testProfileSeed: ProfileSeed = {
   targetProfile: {
@@ -18,15 +19,17 @@ const testProfileSeed: ProfileSeed = {
 
 export function createTestCore() {
   const jobAdSource = new FakeJobAdSource();
+  const messageWriter = new FakeMessageWriter();
   const clock = new ControllableClock(new Date("2026-12-01T07:00:00"));
   const storage = createSqliteStorage(openDatabase(":memory:"));
   const core = createJobHuntCore({
     jobAdSources: [jobAdSource],
+    messageWriter,
     clock,
     storage,
     seed: testProfileSeed,
   });
-  return { core, jobAdSource, clock };
+  return { core, jobAdSource, messageWriter, clock };
 }
 
 export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
@@ -39,6 +42,7 @@ export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
     adUrl: "https://arbetsformedlingen.se/platsbanken/annonser/1000",
     applyUrl: "https://example.se/jobs/1000/apply",
     publishedAt: "2026-11-30T09:00:00",
+    description: null,
     contactPersons: [],
     ...overrides,
   };

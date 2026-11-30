@@ -2,10 +2,15 @@ import type { AboutMe } from "./about-me";
 import type { AdContact, ContactStatus, HistoryContact, IdentifiedContactPerson } from "./contact";
 import type { DailyRunEnding, DailyRunRecord } from "./daily-run";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
+import type { MessageDraft, MessageDraftRequest, SentMessage, WrittenMessage } from "./message-draft";
 import type { TargetProfile } from "./target-profile";
 
 export interface JobAdSource {
   findJobAds(targetProfile: TargetProfile): Promise<FoundJobAd[]>;
+}
+
+export interface MessageWriter {
+  writeMessage(request: MessageDraftRequest): Promise<WrittenMessage>;
 }
 
 export interface Clock {
@@ -22,6 +27,10 @@ export interface Storage {
   setContactStatus(contactId: number, status: ContactStatus): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   isSuppressed(suppressionMarkers: string[]): boolean;
+  saveMessageDraft(draft: MessageDraft): void;
+  findMessageDraft(contactId: number): MessageDraft | null;
+  recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus): void;
+  listSentMessages(contactId: number): SentMessage[];
   loadTargetProfile(): TargetProfile | null;
   saveTargetProfile(targetProfile: TargetProfile): void;
   loadAboutMe(): AboutMe | null;

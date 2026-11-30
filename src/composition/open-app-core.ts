@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createJobHuntCore } from "@/core";
 import type { AboutMe, JobHuntCore, ProfileSeed, TargetProfile } from "@/core";
+import { ClaudeMessageWriter } from "@/adapters/claude-agent/claude-message-writer";
 import { SystemClock } from "@/adapters/clock/system-clock";
 import { PlatsbankenJobAdSource } from "@/adapters/platsbanken/platsbanken-job-ad-source";
 import { openDatabase } from "@/adapters/sqlite/database";
@@ -34,6 +35,7 @@ export function openAppCore(): AppCore {
   const database = openDatabase(databasePath());
   const core = createJobHuntCore({
     jobAdSources: [new PlatsbankenJobAdSource()],
+    messageWriter: new ClaudeMessageWriter(),
     clock: new SystemClock(),
     storage: createSqliteStorage(database),
     seed: readProfileSeed(),
