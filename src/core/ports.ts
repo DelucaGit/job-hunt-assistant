@@ -5,7 +5,7 @@ import type {
   ContactPerson,
   ContactProfile,
   ContactStatus,
-  FollowUpReason,
+  ContactStatusRecord,
   FoundColdContact,
   FoundContact,
   HistoryContact,
@@ -54,9 +54,7 @@ export interface Storage {
   listAdContacts(): AdContact[];
   listAllContacts(): HistoryContact[];
   findContact(contactId: number): HistoryContact | null;
-  setContactStatus(contactId: number, status: ContactStatus, changedAt: string): void;
-  markContactAccepted(contactId: number, acceptedAt: string): void;
-  moveContactToFollowUp(contactId: number, reason: FollowUpReason): void;
+  saveContactStatus(contactId: number, statusRecord: ContactStatusRecord): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   recordContactActivity(contactId: number, activeAt: string): void;
   listContactsLastActiveBefore(statuses: ContactStatus[], before: string): HistoryContact[];
@@ -71,7 +69,7 @@ export interface Storage {
   markCareerPagesRead(companyIds: number[], readAt: string): void;
   saveMessageDraft(draft: MessageDraft): void;
   findMessageDraft(contactId: number): MessageDraft | null;
-  recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus): void;
+  recordSentMessage(sentMessage: Omit<SentMessage, "id">, statusRecord: ContactStatusRecord): void;
   listSentMessages(contactId: number): SentMessage[];
   listRecentSentMessages(limit: number): SentMessage[];
   savePastedProfile(contactId: number, text: string, pastedAt: string): void;

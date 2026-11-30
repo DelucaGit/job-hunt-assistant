@@ -1,4 +1,4 @@
-import type { Contact, ContactStatus, FollowUpReason } from "./contact";
+import type { Contact, ContactStatus, ContactStatusRecord, FollowUpReason } from "./contact";
 
 export type StatusChange = "Contacted" | "Accepted" | "Replied" | "Dismissed";
 
@@ -46,6 +46,36 @@ export function assertStatusChangeAllowed(from: ContactStatus, to: StatusChange)
   if (!allowedStatusChanges(from).includes(to)) {
     throw new Error(`A ${from} Contact cannot be marked ${to}.`);
   }
+}
+
+export function changedStatus(
+  contact: ContactStatusRecord,
+  status: Exclude<StatusChange, "Dismissed">,
+  changedAt: string,
+): ContactStatusRecord {
+  return {
+    status,
+    statusChangedAt: changedAt,
+    acceptedAt: status === "Accepted" ? changedAt : contact.acceptedAt,
+    followUpReason: null,
+  };
+}
+
+export function statusAfterSending(contact: ContactStatusRecord, sentAt: string): ContactStatusRecord {
+  if (contact.status === "Accepted") {
+    return { status: "Accepted", statusChangedAt: sentAt, acceptedAt: contact.acceptedAt, followUpReason: null };
+  }
+  assertStatusChangeAllowed(contact.status, "Contacted");
+  return changedStatus(contact, "Contacted", sentAt);
+}
+
+export function followUpStatus(contact: ContactStatusRecord, reason: FollowUpReason): ContactStatusRecord {
+  return {
+    status: "Follow Up",
+    statusChangedAt: contact.statusChangedAt,
+    acceptedAt: contact.acceptedAt,
+    followUpReason: reason,
+  };
 }
 
 function followUpReasonWhileWaiting(contact: FollowUpCandidate): FollowUpReason | null {

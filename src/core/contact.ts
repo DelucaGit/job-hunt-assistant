@@ -47,6 +47,8 @@ export type Contact = FoundContact & {
   followUpReason: FollowUpReason | null;
 };
 
+export type ContactStatusRecord = Pick<Contact, "status" | "statusChangedAt" | "acceptedAt" | "followUpReason">;
+
 export type ColdContact = Contact;
 
 export type AdContact = Contact & {

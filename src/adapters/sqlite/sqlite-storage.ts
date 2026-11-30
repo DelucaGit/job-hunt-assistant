@@ -8,6 +8,7 @@ import type {
   ContactResearchFact,
   FoundCompany,
   ContactStatus,
+  ContactStatusRecord,
   DailyRunEnding,
   DailyRunRecord,
   FollowUpReason,
@@ -305,15 +306,11 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   `);
   const selectAllContacts = database.prepare("SELECT * FROM contacts ORDER BY found_at DESC, id DESC");
   const selectContact = database.prepare("SELECT * FROM contacts WHERE id = :contactId");
-  const updateContactStatus = database.prepare(
-    "UPDATE contacts SET status = :status, status_changed_at = :changedAt, follow_up_reason = NULL WHERE id = :contactId",
-  );
-  const updateContactAccepted = database.prepare(
-    "UPDATE contacts SET status = 'Accepted', status_changed_at = :acceptedAt, accepted_at = :acceptedAt, follow_up_reason = NULL WHERE id = :contactId",
-  );
-  const updateContactToFollowUp = database.prepare(
-    "UPDATE contacts SET status = 'Follow Up', follow_up_reason = :reason WHERE id = :contactId",
-  );
+  const updateContactStatus = database.prepare(`
+    UPDATE contacts SET status = :status, status_changed_at = :statusChangedAt, accepted_at = :acceptedAt,
+      follow_up_reason = :followUpReason
+    WHERE id = :contactId
+  `);
   const deleteContact = database.prepare("DELETE FROM contacts WHERE id = :contactId");
   const updateContactLastActivity = database.prepare(
     "UPDATE contacts SET last_activity_at = max(last_activity_at, :activeAt) WHERE id = :contactId",
@@ -425,6 +422,11 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     return contactId;
   }
 
+  function saveStatusRecord(contactId: number, statusRecord: ContactStatusRecord): void {
+    const { status, statusChangedAt, acceptedAt, followUpReason } = statusRecord;
+    updateContactStatus.run({ contactId, status, statusChangedAt, acceptedAt, followUpReason });
+  }
+
   function withJobAds(rows: ContactRow[]): (AdContact & HistoryContact)[] {
     const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[], toJobAd);
     const researchByContact = groupByContact(selectResearch.all() as ResearchRow[], toResearchFact);
@@ -523,16 +525,8 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       return contact;
     },
 
-    setContactStatus(contactId: number, status: ContactStatus, changedAt: string) {
-      updateContactStatus.run({ contactId, status, changedAt });
-    },
-
-    markContactAccepted(contactId: number, acceptedAt: string) {
-      updateContactAccepted.run({ contactId, acceptedAt });
-    },
-
-    moveContactToFollowUp(contactId: number, reason: FollowUpReason) {
-      updateContactToFollowUp.run({ contactId, reason });
+    saveContactStatus(contactId: number, statusRecord: ContactStatusRecord) {
+      saveStatusRecord(contactId, statusRecord);
     },
 
     deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]) {
@@ -602,15 +596,11 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       return row ? toMessageDraft(row) : null;
     },
 
-    recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus) {
+    recordSentMessage(sentMessage: Omit<SentMessage, "id">, statusRecord: ContactStatusRecord) {
       inTransaction(database, () => {
         insertSentMessage.run(sentMessage);
         deleteMessageDraft.run({ contactId: sentMessage.contactId });
-        updateContactStatus.run({
-          contactId: sentMessage.contactId,
-          status: newStatus,
-          changedAt: sentMessage.sentAt,
-        });
+        saveStatusRecord(sentMessage.contactId, statusRecord);
       });
     },
 

@@ -11,7 +11,15 @@ import type {
   HistoryContact,
   IdentifiedContactPerson,
 } from "./contact";
-import { assertStatusChangeAllowed, belongsInTabs, dueFollowUpReason, statusChangesFor } from "./contact-status";
+import {
+  assertStatusChangeAllowed,
+  belongsInTabs,
+  changedStatus,
+  dueFollowUpReason,
+  followUpStatus,
+  statusAfterSending,
+  statusChangesFor,
+} from "./contact-status";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import { hasPassedClosingDate, isDuplicateJobAd, keptAndMergedVersions } from "./job-ad";
@@ -303,7 +311,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     const now = clock.now();
     for (const contact of storage.listAllContacts()) {
       const reason = dueFollowUpReason(contact, now);
-      if (reason !== null) storage.moveContactToFollowUp(contact.id, reason);
+      if (reason !== null) storage.saveContactStatus(contact.id, followUpStatus(contact, reason));
     }
   }
 
@@ -399,8 +407,9 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   }
 
   function changeStatus(contactId: number, status: "Contacted" | "Replied"): void {
-    assertStatusChangeAllowed(existingContact(contactId).status, status);
-    storage.setContactStatus(contactId, status, clock.now().toISOString());
+    const contact = existingContact(contactId);
+    assertStatusChangeAllowed(contact.status, status);
+    storage.saveContactStatus(contactId, changedStatus(contact, status, clock.now().toISOString()));
     recordActivity(contactId);
   }
 
@@ -488,12 +497,6 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return writeAndSaveMessageDraft(contact, pastedProfile, draftChoiceByRule(contact, pastedProfile));
   }
 
-  function statusAfterSending(contact: HistoryContact): "Contacted" | "Accepted" {
-    if (contact.status === "Accepted") return "Accepted";
-    assertStatusChangeAllowed(contact.status, "Contacted");
-    return "Contacted";
-  }
-
   function existingMessageDraft(contactId: number): MessageDraft {
     const draft = storage.findMessageDraft(contactId);
     if (draft === null) throw new Error(`Contact ${contactId} has no Message Draft.`);
@@ -565,7 +568,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       if (!statusChangesFor(contact).includes("Accepted")) {
         throw new Error(`Contact ${contactId} has no pending connection request to accept.`);
       }
-      storage.markContactAccepted(contactId, clock.now().toISOString());
+      storage.saveContactStatus(contactId, changedStatus(contact, "Accepted", clock.now().toISOString()));
       recordActivity(contactId);
       return generateAndSaveDraft(existingContact(contactId));
     },
@@ -599,7 +602,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     markSent(contactId, finalMessage) {
-      const newStatus = statusAfterSending(existingContact(contactId));
+      const sentAt = clock.now().toISOString();
+      const newStatus = statusAfterSending(existingContact(contactId), sentAt);
       const draft = existingMessageDraft(contactId);
       storage.recordSentMessage(
         {
@@ -609,7 +613,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
           subject: finalMessage.subject,
           body: finalMessage.body,
           draftBody: draft.body,
-          sentAt: clock.now().toISOString(),
+          sentAt,
         },
         newStatus,
       );

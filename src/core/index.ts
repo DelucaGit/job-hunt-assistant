@@ -27,6 +27,7 @@ export type {
   ContactProfile,
   ContactResearchFact,
   ContactStatus,
+  ContactStatusRecord,
   FollowUpReason,
   FoundContact,
   HistoryContact,
