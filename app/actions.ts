@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { DailyRunStatus, StatusChange } from "@/core";
+import type { FailedResult } from "./failed-result";
 
 export type DailyRunState =
   | { status: "idle" }
   | { status: "searching" }
   | { status: "finished"; message: string }
-  | { status: "failed"; message: string };
+  | FailedResult;
 
 const tryAgainLater = "Daily Run failed. Try again later.";
 

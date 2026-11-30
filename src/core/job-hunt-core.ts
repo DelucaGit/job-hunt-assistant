@@ -1,6 +1,6 @@
 import type { AboutMe } from "./about-me";
 import type { BlockedCompany, Company, FoundCompany, TargetCompany } from "./company";
-import { createCompanyDirectory } from "./company-directory";
+import { createCompanyDirectory, withoutBlockedCompanies, withoutBlockedJobAds } from "./company-directory";
 import type { BlockedCompanyFilter } from "./company-directory";
 import { identifyContactPerson, preferredColdContactsFirst } from "./contact";
 import type {
@@ -103,8 +103,6 @@ type ContactCandidate = {
   namedPersons: IdentifiedContactPerson[];
 };
 
-type ContactWithJobAds = Contact & { jobAds: JobAd[] };
-
 function seedProfileOnFirstRun(storage: Storage, seed: ProfileSeed): void {
   if (storage.loadTargetProfile() === null) {
     storage.saveTargetProfile(seed.targetProfile);
@@ -131,15 +129,6 @@ function oneCandidatePerJobAd(candidates: ContactCandidate[]): ContactCandidate[
     byJobAd.set(candidate.jobAd.id, { jobAd: candidate.jobAd, namedPersons: uniquePersons });
   }
   return [...byJobAd.values()];
-}
-
-function withoutBlockedCompanies<Visible extends ContactWithJobAds>(
-  contacts: Visible[],
-  blocked: BlockedCompanyFilter,
-): Visible[] {
-  return contacts
-    .filter((contact) => !blocked.isBlocked(contact.companyName))
-    .map((contact) => ({ ...contact, jobAds: contact.jobAds.filter((jobAd) => !blocked.isBlocked(jobAd.employerName)) }));
 }
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
@@ -188,7 +177,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       careerPagesToRead.map((company) => company.id),
       seenAt,
     );
-    return found.filter((jobAd) => !blocked.isBlocked(jobAd.employerName));
+    return withoutBlockedJobAds(found, blocked);
   }
 
   function openVersionOf(saved: StoredJobAd): StoredJobAd | null {
@@ -260,9 +249,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       (candidate) => candidate.namedPersons.length > 0,
     );
     const namedJobAdIds = new Set(withNamedPersons.map((candidate) => candidate.jobAd.id));
-    const awaitingSearch = storage
-      .listOrphanAdsAwaitingContactSearch()
-      .filter((jobAd) => !namedJobAdIds.has(jobAd.id) && !blocked.isBlocked(jobAd.employerName))
+    const awaitingSearch = withoutBlockedJobAds(storage.listOrphanAdsAwaitingContactSearch(), blocked)
+      .filter((jobAd) => !namedJobAdIds.has(jobAd.id))
       .map((jobAd) => ({ jobAd, namedPersons: [] }));
     const ranking = currentRanking();
     return [...withNamedPersons, ...awaitingSearch].sort((first, second) =>
@@ -534,11 +522,9 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     orphanAds() {
-      const blocked = companies.blockedFilter();
-      return storage
-        .listOrphanAds()
-        .filter((jobAd) => !blocked.isBlocked(jobAd.employerName))
-        .sort(currentRanking().compareJobAds);
+      return withoutBlockedJobAds(storage.listOrphanAds(), companies.blockedFilter()).sort(
+        currentRanking().compareJobAds,
+      );
     },
 
     adContacts() {

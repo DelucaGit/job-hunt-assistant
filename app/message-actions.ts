@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { Channel, MessageDraft, MessageLanguage } from "@/core";
+import type { FailedResult } from "./failed-result";
 
 export type EditableDraft = {
   subject: string;
@@ -20,11 +21,11 @@ export type DraftRewriteChoice = {
   language?: MessageLanguage;
 };
 
-export type GenerateDraftResult = { status: "ready"; draft: ShownDraft } | { status: "failed"; message: string };
+export type GenerateDraftResult = { status: "ready"; draft: ShownDraft } | FailedResult;
 
-export type SavePastedProfileResult = { status: "saved" } | { status: "failed"; message: string };
+export type SavePastedProfileResult = { status: "saved" } | FailedResult;
 
-export type MarkSentResult = { status: "sent" } | { status: "failed"; message: string };
+export type MarkSentResult = { status: "sent" } | FailedResult;
 
 const draftFailedMessage = "Could not write a Message Draft right now. Try again later.";
 const markSentFailedMessage = "Could not save the Sent Message. Try again.";

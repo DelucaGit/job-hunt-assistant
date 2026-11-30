@@ -2,11 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
-
-function textField(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value.trim() : "";
-}
+import { checkboxField, textField } from "../form-fields";
 
 function refreshEverything(): void {
   revalidatePath("/", "layout");
@@ -18,7 +14,7 @@ export async function addTargetCompany(form: FormData): Promise<void> {
   sharedAppCore().addTargetCompany({
     name,
     location: textField(form, "location") || null,
-    remote: form.get("remote") === "on",
+    remote: checkboxField(form, "remote"),
   });
   refreshEverything();
 }

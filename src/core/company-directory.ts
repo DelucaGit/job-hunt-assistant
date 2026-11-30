@@ -1,5 +1,7 @@
 import { cleanFoundCompany, companyKeyOf, isBlockedCompany, isTargetCompany } from "./company";
 import type { BlockedCompany, Company, CompanyOrigin, FoundCompany, TargetCompany } from "./company";
+import type { Contact } from "./contact";
+import type { JobAd } from "./job-ad";
 import type { Storage } from "./ports";
 
 export type BlockedCompanyFilter = {
@@ -18,6 +20,22 @@ export type CompanyDirectory = {
   remove(companyId: number): void;
   markColdContactsSearched(companyId: number, searchedAt: string): void;
 };
+
+export function withoutBlockedJobAds<Visible extends Pick<JobAd, "employerName">>(
+  jobAds: Visible[],
+  blocked: BlockedCompanyFilter,
+): Visible[] {
+  return jobAds.filter((jobAd) => !blocked.isBlocked(jobAd.employerName));
+}
+
+export function withoutBlockedCompanies<Visible extends Pick<Contact, "companyName"> & { jobAds: JobAd[] }>(
+  contacts: Visible[],
+  blocked: BlockedCompanyFilter,
+): Visible[] {
+  return contacts
+    .filter((contact) => !blocked.isBlocked(contact.companyName))
+    .map((contact) => ({ ...contact, jobAds: withoutBlockedJobAds(contact.jobAds, blocked) }));
+}
 
 function requireCleanCompany(found: FoundCompany): FoundCompany {
   const company = cleanFoundCompany(found);

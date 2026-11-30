@@ -4,19 +4,13 @@ import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { employerTypes, seniorities } from "@/core";
 import type { EmployerType, Seniority, TargetLocation, TargetProfile } from "@/core";
+import type { FailedResult } from "../failed-result";
+import { checkboxField, textField } from "../form-fields";
 import { ownMessageSeparator, locationSeparator } from "./form-format";
 
-export type SaveState =
-  | { status: "idle" }
-  | { status: "saved"; message: string }
-  | { status: "failed"; message: string };
+export type SaveState = { status: "idle" } | { status: "saved"; message: string } | FailedResult;
 
 class InvalidFormError extends Error {}
-
-function textField(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-}
 
 function nonEmptyLines(text: string): string[] {
   return text
@@ -46,10 +40,10 @@ function parseTargetProfile(form: FormData): TargetProfile {
     roles: nonEmptyLines(textField(form, "roles")),
     seniority: {
       preferred: oneOf<Seniority>(seniorities, textField(form, "preferredSeniority"), "seniority"),
-      acceptsOthers: form.get("acceptsOtherSeniority") === "on",
+      acceptsOthers: checkboxField(form, "acceptsOtherSeniority"),
     },
     locations: nonEmptyLines(textField(form, "locations")).map(parseLocation),
-    includeRemote: form.get("includeRemote") === "on",
+    includeRemote: checkboxField(form, "includeRemote"),
     employerPreference: oneOf<EmployerType>(employerTypes, textField(form, "employerPreference"), "employer preference"),
   };
 }
@@ -82,7 +76,7 @@ export async function saveTargetProfile(_previous: SaveState, form: FormData): P
 export async function saveAboutMe(_previous: SaveState, form: FormData): Promise<SaveState> {
   try {
     sharedAppCore().editAboutMe({
-      text: textField(form, "text").trim(),
+      text: textField(form, "text"),
       ownMessages: parseOwnMessages(textField(form, "ownMessages")),
     });
     revalidatePath("/settings/about-me");
