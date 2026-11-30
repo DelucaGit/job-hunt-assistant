@@ -8,7 +8,16 @@ import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
 import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 import { createRanking } from "./ranking";
 import { chooseChannel, chooseMessageLanguage } from "./message-draft";
-import type { FinalMessage, MessageDraft, SentMessage } from "./message-draft";
+import type {
+  Channel,
+  DraftRewrite,
+  DraftRewriteRequest,
+  FinalMessage,
+  MessageDraft,
+  MessageLanguage,
+  SentMessage,
+} from "./message-draft";
+import { chooseVoiceExamples, recentSentMessagesForVoice } from "./voice";
 import { suppressionMarkersOf } from "./suppression";
 import type { TargetProfile } from "./target-profile";
 
@@ -41,13 +50,22 @@ export type JobHuntCore = {
   dismiss(contactId: number): void;
   erase(contactId: number): void;
   generateMessageDraft(contactId: number): Promise<MessageDraft>;
+  rewriteMessageDraft(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   messageDraft(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
   sentMessages(contactId: number): SentMessage[];
+  pastedProfile(contactId: number): string | null;
+  savePastedProfile(contactId: number, text: string): void;
   targetProfile(): TargetProfile;
   editTargetProfile(targetProfile: TargetProfile): void;
   aboutMe(): AboutMe;
   editAboutMe(aboutMe: AboutMe): void;
+};
+
+type DraftChoice = {
+  channel: Channel;
+  language: MessageLanguage;
+  rewrite?: DraftRewriteRequest;
 };
 
 type ContactCandidate = {
@@ -199,9 +217,29 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     storage.deleteContactAndSuppress(contact.id, suppressionMarkersOf(contact, employerNames));
   }
 
-  async function writeMessageDraft(contact: HistoryContact): Promise<MessageDraft> {
-    const channel = chooseChannel(contact);
-    const language = chooseMessageLanguage(contact.jobAds, null);
+  function draftChoiceByRule(contact: HistoryContact, pastedProfile: string | null): DraftChoice {
+    return {
+      channel: chooseChannel(contact),
+      language: chooseMessageLanguage(contact.jobAds, pastedProfile),
+    };
+  }
+
+  function draftChoiceForRewrite(contactId: number, rewrite: DraftRewrite): DraftChoice {
+    const draft = existingMessageDraft(contactId);
+    const instruction = rewrite.instruction?.trim() || null;
+    return {
+      channel: rewrite.channel ?? draft.channel,
+      language: rewrite.language ?? draft.language,
+      rewrite: { currentDraft: rewrite.currentDraft, instruction },
+    };
+  }
+
+  async function writeMessageDraft(
+    contact: HistoryContact,
+    pastedProfile: string | null,
+    choice: DraftChoice,
+  ): Promise<MessageDraft> {
+    const { channel, language, rewrite } = choice;
     const written = await messageWriter.writeMessage({
       channel,
       language,
@@ -210,8 +248,21 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       contact: { name: contact.name, title: contact.title, email: contact.email, phone: contact.phone },
       jobAds: contact.jobAds,
       contactResearch: contact.research,
+      pastedProfile: pastedProfile ?? undefined,
+      voiceExamples: chooseVoiceExamples(storage.listRecentSentMessages(recentSentMessagesForVoice)),
+      rewrite,
     });
     return { ...written, contactId: contact.id, channel, language, generatedAt: clock.now().toISOString() };
+  }
+
+  async function writeAndSaveMessageDraft(
+    contact: HistoryContact,
+    pastedProfile: string | null,
+    choice: DraftChoice,
+  ): Promise<MessageDraft> {
+    const draft = await writeMessageDraft(contact, pastedProfile, choice);
+    storage.saveMessageDraft(draft);
+    return draft;
   }
 
   function existingMessageDraft(contactId: number): MessageDraft {
@@ -277,10 +328,16 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       removeAndSuppress(existingContact(contactId));
     },
 
-    async generateMessageDraft(contactId) {
-      const draft = await writeMessageDraft(existingContact(contactId));
-      storage.saveMessageDraft(draft);
-      return draft;
+    generateMessageDraft(contactId) {
+      const contact = existingContact(contactId);
+      const pastedProfile = storage.findPastedProfile(contactId);
+      return writeAndSaveMessageDraft(contact, pastedProfile, draftChoiceByRule(contact, pastedProfile));
+    },
+
+    rewriteMessageDraft(contactId, rewrite) {
+      const contact = existingContact(contactId);
+      const choice = draftChoiceForRewrite(contactId, rewrite);
+      return writeAndSaveMessageDraft(contact, storage.findPastedProfile(contactId), choice);
     },
 
     messageDraft(contactId) {
@@ -306,6 +363,17 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
     sentMessages(contactId) {
       return storage.listSentMessages(contactId);
+    },
+
+    pastedProfile(contactId) {
+      return storage.findPastedProfile(contactId);
+    },
+
+    savePastedProfile(contactId, text) {
+      existingContact(contactId);
+      const trimmed = text.trim();
+      if (trimmed === "") storage.deletePastedProfile(contactId);
+      else storage.savePastedProfile(contactId, trimmed, clock.now().toISOString());
     },
 
     targetProfile: currentTargetProfile,

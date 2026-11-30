@@ -23,8 +23,11 @@ export type {
 export { allowedStatusChanges } from "./contact-status";
 export type { StatusChange } from "./contact-status";
 export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
+export { channels, messageLanguages } from "./message-draft";
 export type {
   Channel,
+  DraftRewrite,
+  DraftRewriteRequest,
   FinalMessage,
   MessageDraft,
   MessageDraftRequest,
@@ -32,6 +35,7 @@ export type {
   SentMessage,
   WrittenMessage,
 } from "./message-draft";
+export type { VoiceExample } from "./voice";
 export type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 export { employerTypes, seniorities } from "./target-profile";
 export type { EmployerType, Seniority, TargetLocation, TargetProfile } from "./target-profile";

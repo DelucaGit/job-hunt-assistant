@@ -48,6 +48,10 @@ export interface Storage {
   findMessageDraft(contactId: number): MessageDraft | null;
   recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus): void;
   listSentMessages(contactId: number): SentMessage[];
+  listRecentSentMessages(limit: number): SentMessage[];
+  savePastedProfile(contactId: number, text: string, pastedAt: string): void;
+  deletePastedProfile(contactId: number): void;
+  findPastedProfile(contactId: number): string | null;
   loadTargetProfile(): TargetProfile | null;
   saveTargetProfile(targetProfile: TargetProfile): void;
   loadAboutMe(): AboutMe | null;

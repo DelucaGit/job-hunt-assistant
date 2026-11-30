@@ -78,6 +78,12 @@ const migrations: string[] = [
      sent_at TEXT NOT NULL
    );
    CREATE INDEX sent_messages_by_contact ON sent_messages (contact_id, sent_at);`,
+  `CREATE TABLE pasted_profiles (
+     contact_id INTEGER PRIMARY KEY REFERENCES contacts (id) ON DELETE CASCADE,
+     text TEXT NOT NULL,
+     pasted_at TEXT NOT NULL
+   );
+   CREATE INDEX sent_messages_by_sent_at ON sent_messages (sent_at);`,
 ];
 
 export function migrate(database: DatabaseSync): void {

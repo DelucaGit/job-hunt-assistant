@@ -261,6 +261,15 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const selectSentMessages = database.prepare(
     "SELECT * FROM sent_messages WHERE contact_id = :contactId ORDER BY sent_at, id",
   );
+  const selectRecentSentMessages = database.prepare(
+    "SELECT * FROM sent_messages ORDER BY sent_at DESC, id DESC LIMIT :limit",
+  );
+  const upsertPastedProfile = database.prepare(`
+    INSERT INTO pasted_profiles (contact_id, text, pasted_at) VALUES (:contactId, :text, :pastedAt)
+    ON CONFLICT (contact_id) DO UPDATE SET text = excluded.text, pasted_at = excluded.pasted_at
+  `);
+  const deletePastedProfileOf = database.prepare("DELETE FROM pasted_profiles WHERE contact_id = :contactId");
+  const selectPastedProfile = database.prepare("SELECT text FROM pasted_profiles WHERE contact_id = :contactId");
   const selectProfileDocument = database.prepare("SELECT content FROM profile_documents WHERE name = ?");
   const upsertProfileDocument = database.prepare(`
     INSERT INTO profile_documents (name, content) VALUES (:name, :content)
@@ -394,6 +403,23 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     listSentMessages(contactId: number) {
       return (selectSentMessages.all({ contactId }) as SentMessageRow[]).map(toSentMessage);
+    },
+
+    listRecentSentMessages(limit: number) {
+      return (selectRecentSentMessages.all({ limit }) as SentMessageRow[]).map(toSentMessage);
+    },
+
+    savePastedProfile(contactId: number, text: string, pastedAt: string) {
+      upsertPastedProfile.run({ contactId, text, pastedAt });
+    },
+
+    deletePastedProfile(contactId: number) {
+      deletePastedProfileOf.run({ contactId });
+    },
+
+    findPastedProfile(contactId: number) {
+      const row = selectPastedProfile.get({ contactId }) as { text: string } | undefined;
+      return row ? row.text : null;
     },
 
     loadTargetProfile() {
