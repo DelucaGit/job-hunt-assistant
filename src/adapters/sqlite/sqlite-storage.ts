@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type {
+  AboutMe,
   AdContact,
   ContactStatus,
   FoundJobAd,
@@ -8,8 +9,11 @@ import type {
   JobAd,
   JobAdSourceName,
   Storage,
+  TargetProfile,
 } from "@/core";
 import { inTransaction } from "./transaction";
+
+type ProfileDocumentName = "target-profile" | "about-me";
 
 type JobAdRow = {
   id: number;
@@ -125,6 +129,20 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     JOIN contact_job_ads ON contact_job_ads.job_ad_id = job_ads.id
     ORDER BY job_ads.published_at DESC, job_ads.id DESC
   `);
+  const selectProfileDocument = database.prepare("SELECT content FROM profile_documents WHERE name = ?");
+  const upsertProfileDocument = database.prepare(`
+    INSERT INTO profile_documents (name, content) VALUES (:name, :content)
+    ON CONFLICT (name) DO UPDATE SET content = excluded.content
+  `);
+
+  function loadProfileDocument<T>(name: ProfileDocumentName): T | null {
+    const row = selectProfileDocument.get(name) as { content: string } | undefined;
+    return row ? (JSON.parse(row.content) as T) : null;
+  }
+
+  function saveProfileDocument(name: ProfileDocumentName, document: unknown): void {
+    upsertProfileDocument.run({ name, content: JSON.stringify(document) });
+  }
 
   function withJobAds(rows: ContactRow[]): (AdContact & HistoryContact)[] {
     const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[]);
@@ -177,6 +195,22 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     isSuppressed(suppressionMarkers: string[]) {
       return suppressionMarkers.some((marker) => selectSuppressionMarker.get({ marker }) !== undefined);
+    },
+
+    loadTargetProfile() {
+      return loadProfileDocument<TargetProfile>("target-profile");
+    },
+
+    saveTargetProfile(targetProfile: TargetProfile) {
+      saveProfileDocument("target-profile", targetProfile);
+    },
+
+    loadAboutMe() {
+      return loadProfileDocument<AboutMe>("about-me");
+    },
+
+    saveAboutMe(aboutMe: AboutMe) {
+      saveProfileDocument("about-me", aboutMe);
     },
   };
 }

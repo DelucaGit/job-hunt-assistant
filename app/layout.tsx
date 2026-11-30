@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { RunNowButton } from "./run-now-button";
 import { TabNav } from "./tab-nav";
@@ -14,6 +15,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <header className="header">
           <h1>Job Hunt Assistant</h1>
+          <nav className="settings-links" aria-label="Settings">
+            <Link href="/settings/target-profile">Target Profile</Link>
+            <Link href="/settings/about-me">About Me</Link>
+          </nav>
           <RunNowButton />
         </header>
         <TabNav />

@@ -1,3 +1,4 @@
+import type { AboutMe } from "./about-me";
 import type { AdContact, ContactStatus, HistoryContact, IdentifiedContactPerson } from "./contact";
 import type { FoundJobAd, OrphanAd } from "./job-ad";
 import type { TargetProfile } from "./target-profile";
@@ -20,4 +21,8 @@ export interface Storage {
   setContactStatus(contactId: number, status: ContactStatus): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   isSuppressed(suppressionMarkers: string[]): boolean;
+  loadTargetProfile(): TargetProfile | null;
+  saveTargetProfile(targetProfile: TargetProfile): void;
+  loadAboutMe(): AboutMe | null;
+  saveAboutMe(aboutMe: AboutMe): void;
 }

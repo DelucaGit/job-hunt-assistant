@@ -1,4 +1,7 @@
 {
+  "roles": ["Frontend developer (React, Vue)", "Java backend developer", "C# developer"],
+  "seniority": { "preferred": "junior", "acceptsOthers": true },
   "locations": [{ "name": "Växjö", "platsbankenMunicipalityId": "mmot_H3A_auW" }],
-  "includeRemote": true
+  "includeRemote": true,
+  "employerPreference": "private"
 }
