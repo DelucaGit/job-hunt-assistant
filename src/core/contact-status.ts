@@ -2,7 +2,7 @@ import type { Contact, ContactStatus, ContactStatusRecord, FollowUpReason } from
 
 export type StatusChange = "Contacted" | "Accepted" | "Replied" | "Dismissed";
 
-type ConnectionState = Pick<Contact, "email" | "acceptedAt">;
+type ConnectionState = Pick<Contact, "latestSentChannel" | "acceptedAt">;
 
 type FollowUpCandidate = ConnectionState & Pick<Contact, "status" | "statusChangedAt">;
 
@@ -33,7 +33,7 @@ export function allowedStatusChanges(status: ContactStatus): StatusChange[] {
 }
 
 export function awaitsConnectionAcceptance(contact: ConnectionState): boolean {
-  return contact.email === null && contact.acceptedAt === null;
+  return contact.latestSentChannel === "Connection Note" && contact.acceptedAt === null;
 }
 
 export function statusChangesFor(contact: ConnectionState & Pick<Contact, "status">): StatusChange[] {

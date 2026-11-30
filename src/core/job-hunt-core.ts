@@ -76,7 +76,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     contactHistory: tabs.contactHistory,
     markContacted: contacts.markContacted,
 
-    markAccepted(contactId) {
+    async markAccepted(contactId) {
       contacts.markAccepted(contactId);
       return drafting.generate(contactId);
     },

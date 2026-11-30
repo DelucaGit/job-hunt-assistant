@@ -53,3 +53,43 @@ test("a Contact whose connection request is unaccepted after fourteen days moves
   clock.advanceDays(1);
   expect(followUpTab(core)).toEqual([[contactId, "Follow Up", "Connection request not accepted"]]);
 });
+
+test("a Contact sent a Connection Note waits fourteen days for acceptance even when their email is known", async () => {
+  const { core, clock, jobAdSource } = createTestCore();
+  jobAdSource.publish(
+    aJobAdNaming({ name: "Anna Andersson", title: "Recruiter", email: "anna@example.se", phone: null }),
+  );
+  await core.runDaily();
+  const [anna] = core.adContacts();
+  const emailDraft = await core.generateMessageDraft(anna.id);
+  const note = await core.rewriteMessageDraft(anna.id, {
+    currentDraft: { subject: emailDraft.subject, body: emailDraft.body },
+    channel: "Connection Note",
+  });
+  core.markSent(anna.id, { subject: note.subject, body: note.body });
+
+  clock.advanceDays(7);
+  expect(core.followUp()).toEqual([]);
+
+  clock.advanceDays(7);
+  expect(followUpTab(core)).toEqual([[anna.id, "Follow Up", "Connection request not accepted"]]);
+  const linkedInMessage = await core.markAccepted(anna.id);
+  expect(linkedInMessage.channel).toBe("LinkedIn Message");
+});
+
+test("a Contact sent a LinkedIn Message waits seven days for a reply even without an email address", async () => {
+  const { core, clock, jobAdSource } = createTestCore();
+  jobAdSource.publish(aJobAdNaming({ name: "Bo Berg", title: "Tech lead", email: null, phone: null }));
+  await core.runDaily();
+  const [bo] = core.adContacts();
+  const noteDraft = await core.generateMessageDraft(bo.id);
+  const message = await core.rewriteMessageDraft(bo.id, {
+    currentDraft: { subject: noteDraft.subject, body: noteDraft.body },
+    channel: "LinkedIn Message",
+  });
+  core.markSent(bo.id, { subject: message.subject, body: message.body });
+
+  clock.advanceDays(7);
+  expect(followUpTab(core)).toEqual([[bo.id, "Follow Up", "No reply"]]);
+  await expect(core.markAccepted(bo.id)).rejects.toThrow();
+});

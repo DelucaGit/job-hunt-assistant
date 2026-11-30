@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type {
   AboutMe,
   AdContact,
+  Channel,
   Company,
   CompanyOrigin,
   CompanyStanding,
@@ -62,6 +63,7 @@ type ContactRow = {
   status_changed_at: string;
   accepted_at: string | null;
   follow_up_reason: FollowUpReason | null;
+  latest_sent_channel: Channel | null;
 };
 
 type CompanyRow = {
@@ -206,6 +208,7 @@ function toContactWithJobAds(
     statusChangedAt: row.status_changed_at,
     acceptedAt: row.accepted_at,
     followUpReason: row.follow_up_reason,
+    latestSentChannel: row.latest_sent_channel,
     jobAds,
   };
 }
@@ -297,15 +300,18 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const selectOrphanAdsAwaitingContactSearch = database.prepare(
     `SELECT * FROM job_ads WHERE ${orphanAdsCondition} AND contact_searched_at IS NULL`,
   );
+  const contactColumns = `contacts.*, (
+    SELECT channel FROM sent_messages WHERE sent_messages.contact_id = contacts.id ORDER BY sent_at DESC, id DESC LIMIT 1
+  ) AS latest_sent_channel`;
   const selectAdContacts = database.prepare(`
-    SELECT contacts.* FROM contacts
+    SELECT ${contactColumns} FROM contacts
     WHERE EXISTS (
       SELECT 1 FROM contact_job_ads JOIN job_ads ON job_ads.id = contact_job_ads.job_ad_id
       WHERE contact_job_ads.contact_id = contacts.id AND ${openJobAdCondition}
     )
   `);
-  const selectAllContacts = database.prepare("SELECT * FROM contacts ORDER BY found_at DESC, id DESC");
-  const selectContact = database.prepare("SELECT * FROM contacts WHERE id = :contactId");
+  const selectAllContacts = database.prepare(`SELECT ${contactColumns} FROM contacts ORDER BY found_at DESC, id DESC`);
+  const selectContact = database.prepare(`SELECT ${contactColumns} FROM contacts WHERE id = :contactId`);
   const updateContactStatus = database.prepare(`
     UPDATE contacts SET status = :status, status_changed_at = :statusChangedAt, accepted_at = :acceptedAt,
       follow_up_reason = :followUpReason
@@ -316,7 +322,8 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     "UPDATE contacts SET last_activity_at = max(last_activity_at, :activeAt) WHERE id = :contactId",
   );
   const selectContactsLastActiveBefore = database.prepare(
-    "SELECT * FROM contacts WHERE status IN (SELECT value FROM json_each(:statuses)) AND last_activity_at < :before",
+    `SELECT ${contactColumns} FROM contacts
+     WHERE status IN (SELECT value FROM json_each(:statuses)) AND last_activity_at < :before`,
   );
   const deleteResearchOf = database.prepare("DELETE FROM contact_research WHERE contact_id = :contactId");
   const insertSuppressionMarker = database.prepare(

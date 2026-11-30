@@ -120,13 +120,14 @@ export const connectionNoteMaximumLength = 200;
 
 const draftableStatuses: ContactStatus[] = ["New", "Follow Up", "Accepted"];
 
-type DraftTarget = Pick<Contact, "status" | "email" | "acceptedAt" | "followUpReason">;
+type DraftTarget = Pick<Contact, "status" | "email" | "acceptedAt" | "latestSentChannel">;
 
 export function draftChannelFor(contact: DraftTarget): Channel | null {
   if (!draftableStatuses.includes(contact.status)) return null;
+  if (contact.status === "Accepted") return "LinkedIn Message";
   if (contact.email !== null) return "Email";
-  if (!awaitsConnectionAcceptance(contact)) return "LinkedIn Message";
-  if (contact.followUpReason === "Connection request not accepted") return null;
+  if (contact.acceptedAt !== null || contact.latestSentChannel === "LinkedIn Message") return "LinkedIn Message";
+  if (awaitsConnectionAcceptance(contact)) return null;
   return "Connection Note";
 }
 

@@ -1,4 +1,5 @@
 import type { JobAd } from "./job-ad";
+import type { Channel } from "./message-draft";
 
 export type ContactStatus = "New" | "Contacted" | "Accepted" | "Replied" | "Follow Up" | "Dismissed";
 
@@ -45,6 +46,7 @@ export type Contact = FoundContact & {
   statusChangedAt: string;
   acceptedAt: string | null;
   followUpReason: FollowUpReason | null;
+  latestSentChannel: Channel | null;
 };
 
 export type ContactStatusRecord = Pick<Contact, "status" | "statusChangedAt" | "acceptedAt" | "followUpReason">;

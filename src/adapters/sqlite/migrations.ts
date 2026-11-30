@@ -122,6 +122,14 @@ const migrations: string[] = [
    ALTER TABLE job_ads ADD COLUMN merged_into INTEGER REFERENCES job_ads (id);
    ALTER TABLE job_ads ADD COLUMN names_contact_person INTEGER NOT NULL DEFAULT 0;
    ALTER TABLE companies ADD COLUMN career_page_read_at TEXT;`,
+  `UPDATE contacts SET follow_up_reason = CASE
+     WHEN accepted_at IS NULL AND (
+       SELECT channel FROM sent_messages WHERE sent_messages.contact_id = contacts.id
+       ORDER BY sent_at DESC, id DESC LIMIT 1
+     ) = 'Connection Note' THEN 'Connection request not accepted'
+     ELSE 'No reply'
+   END
+   WHERE status = 'Follow Up';`,
 ];
 
 export function migrate(database: DatabaseSync): void {
