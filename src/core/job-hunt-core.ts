@@ -28,6 +28,12 @@ import type {
   SentMessage,
 } from "./message-draft";
 import { chooseVoiceExamples, recentSentMessagesForVoice } from "./voice";
+import {
+  unansweredContactCutoff,
+  unansweredContactStatuses,
+  untouchedContactStatuses,
+  untouchedNewContactCutoff,
+} from "./retention";
 import { suppressionMarkersOf } from "./suppression";
 import type { TargetProfile } from "./target-profile";
 
@@ -262,7 +268,18 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return added;
   }
 
+  function applyRetention(): void {
+    const now = clock.now();
+    storage
+      .listContactsLastActiveBefore(untouchedContactStatuses, untouchedNewContactCutoff(now))
+      .forEach(removeAndSuppress);
+    storage
+      .listContactsLastActiveBefore(unansweredContactStatuses, unansweredContactCutoff(now))
+      .forEach((contact) => storage.deleteContactResearchAndPastedProfile(contact.id));
+  }
+
   async function searchAndSave(): Promise<DailyRunResult> {
+    applyRetention();
     await seedTargetCompaniesOnce();
     const blocked = companies.blockedFilter();
     const foundJobAds = await findJobAdsInAllSources(blocked);
@@ -295,9 +312,14 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return contact;
   }
 
+  function recordActivity(contactId: number): void {
+    storage.recordContactActivity(contactId, clock.now().toISOString());
+  }
+
   function changeStatus(contactId: number, status: "Contacted" | "Replied"): void {
     assertStatusChangeAllowed(existingContact(contactId).status, status);
     storage.setContactStatus(contactId, status);
+    recordActivity(contactId);
   }
 
   function removeAndSuppress(contact: HistoryContact): void {
@@ -354,6 +376,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   ): Promise<MessageDraft> {
     const draft = await writeMessageDraft(contact, pastedProfile, choice);
     storage.saveMessageDraft(draft);
+    recordActivity(contact.id);
     return draft;
   }
 
@@ -467,6 +490,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
         },
         "Contacted",
       );
+      recordActivity(contactId);
     },
 
     sentMessages(contactId) {
@@ -482,6 +506,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       const trimmed = text.trim();
       if (trimmed === "") storage.deletePastedProfile(contactId);
       else storage.savePastedProfile(contactId, trimmed, clock.now().toISOString());
+      recordActivity(contactId);
     },
 
     targetProfile: currentTargetProfile,
