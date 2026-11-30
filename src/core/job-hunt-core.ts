@@ -14,7 +14,8 @@ import type {
 import { assertStatusChangeAllowed, belongsInTabs } from "./contact-status";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
-import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
+import { hasExpired, isSameVacancy, keptAndMergedVersions } from "./job-ad";
+import type { FoundJobAd, JobAd, OrphanAd, StoredJobAd } from "./job-ad";
 import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 import { createRanking } from "./ranking";
 import { chooseChannel, chooseMessageLanguage } from "./message-draft";
@@ -25,6 +26,7 @@ import type { TargetProfile } from "./target-profile";
 const maximumNewContactsPerDailyRun = 10;
 const maximumNewContactsWaiting = 30;
 const daysBetweenColdContactSearches = 30;
+const maximumCareerPagesPerDailyRun = 5;
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
 export type ProfileSeed = {
@@ -91,6 +93,19 @@ function isDueForColdContactSearch(company: Company, now: Date): boolean {
   return elapsed >= daysBetweenColdContactSearches * millisecondsPerDay;
 }
 
+function oneCandidatePerJobAd(candidates: ContactCandidate[]): ContactCandidate[] {
+  const byJobAd = new Map<number, ContactCandidate>();
+  for (const candidate of candidates) {
+    const earlier = byJobAd.get(candidate.jobAd.id);
+    const persons = [...(earlier?.namedPersons ?? []), ...candidate.namedPersons];
+    const uniquePersons = persons.filter(
+      (person, index) => persons.findIndex((other) => other.identityKey === person.identityKey) === index,
+    );
+    byJobAd.set(candidate.jobAd.id, { jobAd: candidate.jobAd, namedPersons: uniquePersons });
+  }
+  return [...byJobAd.values()];
+}
+
 function withoutBlockedCompanies<Visible extends ContactWithJobAds>(
   contacts: Visible[],
   blocked: BlockedCompanyFilter,
@@ -123,13 +138,50 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     found.forEach((company) => companies.addFoundCompany(company, "seed"));
   }
 
-  async function findJobAdsInAllSources(blocked: BlockedCompanyFilter): Promise<FoundJobAd[]> {
+  function careerPagesDueForReading(): TargetCompany[] {
+    const ranking = currentRanking();
+    return companies
+      .targetCompanies()
+      .sort(
+        (first, second) =>
+          (first.careerPageReadAt ?? "").localeCompare(second.careerPageReadAt ?? "") ||
+          ranking.compareCompanies(first, second),
+      )
+      .slice(0, maximumCareerPagesPerDailyRun);
+  }
+
+  async function findJobAdsInAllSources(blocked: BlockedCompanyFilter, seenAt: string): Promise<FoundJobAd[]> {
     const targetProfile = currentTargetProfile();
+    const careerPagesToRead = careerPagesDueForReading();
     const found: FoundJobAd[] = [];
     for (const source of jobAdSources) {
-      found.push(...(await source.findJobAds(targetProfile)));
+      found.push(...(await source.findJobAds(targetProfile, careerPagesToRead)));
     }
+    storage.markCareerPagesRead(
+      careerPagesToRead.map((company) => company.id),
+      seenAt,
+    );
     return found.filter((jobAd) => !blocked.isBlocked(jobAd.employerName));
+  }
+
+  function openVersionOf(saved: StoredJobAd): StoredJobAd | null {
+    const kept = saved.mergedInto === null ? saved : storage.findJobAd(saved.mergedInto);
+    return kept === null || kept.closedAt !== null ? null : kept;
+  }
+
+  function mergeWithSameVacancy(saved: StoredJobAd): StoredJobAd {
+    const twin = storage.listOpenJobAds().find((other) => other.id !== saved.id && isSameVacancy(other, saved));
+    if (twin === undefined) return saved;
+    const [kept, merged] = keptAndMergedVersions(twin, saved);
+    storage.mergeJobAd(merged.id, kept.id);
+    return kept;
+  }
+
+  function saveJobAd(foundJobAd: FoundJobAd, seenAt: string): JobAd | null {
+    const saved = storage.saveFoundJobAd(foundJobAd, seenAt);
+    const open = openVersionOf(saved);
+    if (open === null) return null;
+    return open.id === saved.id ? mergeWithSameVacancy(saved) : open;
   }
 
   function isSuppressedAt(person: IdentifiedContactPerson, employerName: string): boolean {
@@ -142,12 +194,34 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       .filter((person) => person !== null);
   }
 
-  function saveJobAdAndLinkKnownContacts(foundJobAd: FoundJobAd, seenAt: string): ContactCandidate {
-    const jobAd = storage.saveFoundJobAd(foundJobAd, seenAt);
+  async function removedJobAds(unseen: StoredJobAd[]): Promise<JobAd[]> {
+    const removed: JobAd[] = [];
+    for (const source of jobAdSources) {
+      const fromSource = unseen.filter((jobAd) => jobAd.source === source.name);
+      if (fromSource.length > 0) removed.push(...(await source.findRemovedJobAds(fromSource)));
+    }
+    return removed;
+  }
+
+  async function closeEndedJobAds(seenAt: string): Promise<void> {
+    const now = clock.now();
+    const open = storage.listOpenJobAds();
+    const expired = open.filter((jobAd) => hasExpired(jobAd, now));
+    const unseen = open.filter((jobAd) => jobAd.lastSeenAt !== seenAt && !hasExpired(jobAd, now));
+    const removed = await removedJobAds(unseen);
+    storage.closeJobAds(
+      [...expired, ...removed].map((jobAd) => jobAd.id),
+      seenAt,
+    );
+  }
+
+  function saveJobAdAndLinkKnownContacts(foundJobAd: FoundJobAd, seenAt: string): ContactCandidate | null {
     companies.addFoundCompany(
       { name: foundJobAd.employerName, location: foundJobAd.location, remote: foundJobAd.remote },
       "job-ad",
     );
+    const jobAd = saveJobAd(foundJobAd, seenAt);
+    if (jobAd === null) return null;
     const namedPersons = identifiedPersonsOf(foundJobAd)
       .filter((person) => !isSuppressedAt(person, jobAd.employerName))
       .filter((person) => !storage.linkKnownContact(person.identityKey, jobAd.id));
@@ -155,7 +229,9 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   }
 
   function contactCandidates(namedCandidates: ContactCandidate[], blocked: BlockedCompanyFilter): ContactCandidate[] {
-    const withNamedPersons = namedCandidates.filter((candidate) => candidate.namedPersons.length > 0);
+    const withNamedPersons = oneCandidatePerJobAd(namedCandidates).filter(
+      (candidate) => candidate.namedPersons.length > 0,
+    );
     const namedJobAdIds = new Set(withNamedPersons.map((candidate) => candidate.jobAd.id));
     const awaitingSearch = storage
       .listOrphanAdsAwaitingContactSearch()
@@ -247,11 +323,16 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   async function searchAndSave(): Promise<DailyRunResult> {
     await seedTargetCompaniesOnce();
     const blocked = companies.blockedFilter();
-    const foundJobAds = await findJobAdsInAllSources(blocked);
     const seenAt = clock.now().toISOString();
-    const namedCandidates = foundJobAds.map((jobAd) => saveJobAdAndLinkKnownContacts(jobAd, seenAt));
+    const foundJobAds = await findJobAdsInAllSources(blocked, seenAt);
+    const namedCandidates = foundJobAds
+      .map((jobAd) => saveJobAdAndLinkKnownContacts(jobAd, seenAt))
+      .filter((candidate) => candidate !== null);
+    await closeEndedJobAds(seenAt);
+    const openJobAdIds = new Set(storage.listOpenJobAds().map((jobAd) => jobAd.id));
+    const openCandidates = namedCandidates.filter((candidate) => openJobAdIds.has(candidate.jobAd.id));
     const room = roomForNewContacts();
-    const adContactsAdded = await addNewAdContacts(contactCandidates(namedCandidates, blocked), room, seenAt);
+    const adContactsAdded = await addNewAdContacts(contactCandidates(openCandidates, blocked), room, seenAt);
     const coldContactsAdded = await addNewColdContacts(room - adContactsAdded, seenAt);
     return { jobAdsFound: foundJobAds.length, contactsAdded: adContactsAdded + coldContactsAdded };
   }

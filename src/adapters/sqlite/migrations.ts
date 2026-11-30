@@ -96,6 +96,11 @@ const migrations: string[] = [
       ORDER BY job_ads.id LIMIT 1),
      ''
    );`,
+  `ALTER TABLE job_ads ADD COLUMN closes_at TEXT;
+   ALTER TABLE job_ads ADD COLUMN closed_at TEXT;
+   ALTER TABLE job_ads ADD COLUMN merged_into INTEGER REFERENCES job_ads (id);
+   ALTER TABLE job_ads ADD COLUMN names_contact_person INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE companies ADD COLUMN career_page_read_at TEXT;`,
 ];
 
 export function migrate(database: DatabaseSync): void {

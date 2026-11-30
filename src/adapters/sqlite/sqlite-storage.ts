@@ -18,6 +18,7 @@ import type {
   MessageDraft,
   SentMessage,
   Storage,
+  StoredJobAd,
   TargetProfile,
 } from "@/core";
 import { inTransaction } from "./transaction";
@@ -40,6 +41,10 @@ type JobAdRow = {
   description: string | null;
   first_seen_at: string;
   last_seen_at: string;
+  closes_at: string | null;
+  closed_at: string | null;
+  merged_into: number | null;
+  names_contact_person: number;
 };
 
 type ContactRow = {
@@ -62,6 +67,7 @@ type CompanyRow = {
   origin: CompanyOrigin;
   standing: CompanyStanding;
   cold_contacts_searched_at: string | null;
+  career_page_read_at: string | null;
 };
 
 function toCompany(row: CompanyRow): Company {
@@ -73,6 +79,7 @@ function toCompany(row: CompanyRow): Company {
     origin: row.origin,
     standing: row.standing,
     coldContactsSearchedAt: row.cold_contacts_searched_at,
+    careerPageReadAt: row.career_page_read_at,
   };
 }
 
@@ -94,9 +101,19 @@ function toJobAd(row: JobAdRow): JobAd {
     adUrl: row.ad_url,
     applyUrl: row.apply_url,
     publishedAt: row.published_at,
+    closesAt: row.closes_at,
     description: row.description,
     firstSeenAt: row.first_seen_at,
     lastSeenAt: row.last_seen_at,
+  };
+}
+
+function toStoredJobAd(row: JobAdRow): StoredJobAd {
+  return {
+    ...toJobAd(row),
+    namesContactPerson: row.names_contact_person === 1,
+    mergedInto: row.merged_into,
+    closedAt: row.closed_at,
   };
 }
 
@@ -209,9 +226,11 @@ function toFlag(value: boolean | null): number | null {
 export function createSqliteStorage(database: DatabaseSync): Storage {
   const upsertJobAd = database.prepare(`
     INSERT INTO job_ads (source, source_id, title, employer_name, employer_organization_number, location, remote,
-      requires_experience, ad_url, apply_url, published_at, description, first_seen_at, last_seen_at)
+      requires_experience, ad_url, apply_url, published_at, closes_at, description, names_contact_person,
+      first_seen_at, last_seen_at)
     VALUES (:source, :sourceId, :title, :employerName, :employerOrganizationNumber, :location, :remote,
-      :requiresExperience, :adUrl, :applyUrl, :publishedAt, :description, :seenAt, :seenAt)
+      :requiresExperience, :adUrl, :applyUrl, :publishedAt, :closesAt, :description, :namesContactPerson,
+      :seenAt, :seenAt)
     ON CONFLICT (source, source_id) DO UPDATE SET
       title = excluded.title,
       employer_name = excluded.employer_name,
@@ -222,10 +241,26 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       ad_url = excluded.ad_url,
       apply_url = excluded.apply_url,
       published_at = excluded.published_at,
+      closes_at = coalesce(excluded.closes_at, job_ads.closes_at),
       description = coalesce(excluded.description, job_ads.description),
+      names_contact_person = excluded.names_contact_person,
       last_seen_at = excluded.last_seen_at
     RETURNING *
   `);
+  const selectJobAd = database.prepare("SELECT * FROM job_ads WHERE id = :jobAdId");
+  const openJobAdCondition = "job_ads.closed_at IS NULL AND job_ads.merged_into IS NULL";
+  const selectOpenJobAds = database.prepare(`SELECT * FROM job_ads WHERE ${openJobAdCondition} ORDER BY id`);
+  const repointMergedJobAds = database.prepare(
+    "UPDATE job_ads SET merged_into = :keptJobAdId WHERE id = :mergedJobAdId OR merged_into = :mergedJobAdId",
+  );
+  const moveContactLinks = database.prepare(`
+    INSERT OR IGNORE INTO contact_job_ads (contact_id, job_ad_id)
+    SELECT contact_id, :keptJobAdId FROM contact_job_ads WHERE job_ad_id = :mergedJobAdId
+  `);
+  const deleteContactLinks = database.prepare("DELETE FROM contact_job_ads WHERE job_ad_id = :jobAdId");
+  const closeJobAdAndMergedVersions = database.prepare(
+    "UPDATE job_ads SET closed_at = :closedAt WHERE (id = :jobAdId OR merged_into = :jobAdId) AND closed_at IS NULL",
+  );
   const selectContactIdByIdentityKey = database.prepare("SELECT id FROM contacts WHERE identity_key = :identityKey");
   const upsertContact = database.prepare(`
     INSERT INTO contacts (identity_key, name, title, email, phone, linkedin_url, company_name, found_at)
@@ -247,15 +282,18 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     "UPDATE job_ads SET contact_searched_at = :searchedAt WHERE id = :jobAdId",
   );
   const countContactsByStatus = database.prepare("SELECT count(*) AS count FROM contacts WHERE status = :status");
-  const orphanAdsCondition =
-    "NOT EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.job_ad_id = job_ads.id)";
+  const orphanAdsCondition = `${openJobAdCondition}
+    AND NOT EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.job_ad_id = job_ads.id)`;
   const selectOrphanAds = database.prepare(`SELECT * FROM job_ads WHERE ${orphanAdsCondition}`);
   const selectOrphanAdsAwaitingContactSearch = database.prepare(
     `SELECT * FROM job_ads WHERE ${orphanAdsCondition} AND contact_searched_at IS NULL`,
   );
   const selectAdContacts = database.prepare(`
     SELECT contacts.* FROM contacts
-    WHERE EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.contact_id = contacts.id)
+    WHERE EXISTS (
+      SELECT 1 FROM contact_job_ads JOIN job_ads ON job_ads.id = contact_job_ads.job_ad_id
+      WHERE contact_job_ads.contact_id = contacts.id AND ${openJobAdCondition}
+    )
   `);
   const selectAllContacts = database.prepare("SELECT * FROM contacts ORDER BY found_at DESC, id DESC");
   const selectContact = database.prepare("SELECT * FROM contacts WHERE id = :contactId");
@@ -268,6 +306,7 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const selectLinkedJobAds = database.prepare(`
     SELECT job_ads.*, contact_job_ads.contact_id FROM job_ads
     JOIN contact_job_ads ON contact_job_ads.job_ad_id = job_ads.id
+    WHERE ${openJobAdCondition}
   `);
   const selectResearch = database.prepare("SELECT contact_id, fact, source_url FROM contact_research ORDER BY id");
   const upsertMessageDraft = database.prepare(`
@@ -339,6 +378,9 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const updateColdContactsSearchedAt = database.prepare(
     "UPDATE companies SET cold_contacts_searched_at = :searchedAt WHERE id = :companyId",
   );
+  const updateCareerPageReadAt = database.prepare(
+    "UPDATE companies SET career_page_read_at = :readAt WHERE id = :companyId",
+  );
 
   function companyColumns(company: FoundCompany, companyKey: string, origin: CompanyOrigin) {
     return { companyKey, name: company.name, location: company.location, remote: Number(company.remote), origin };
@@ -366,9 +408,33 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
         ...columns,
         remote: toFlag(columns.remote),
         requiresExperience: toFlag(columns.requiresExperience),
+        namesContactPerson: Number(contactPersons.length > 0),
         seenAt,
       }) as JobAdRow;
-      return toJobAd(row);
+      return toStoredJobAd(row);
+    },
+
+    findJobAd(jobAdId: number) {
+      const row = selectJobAd.get({ jobAdId }) as JobAdRow | undefined;
+      return row ? toStoredJobAd(row) : null;
+    },
+
+    listOpenJobAds() {
+      return (selectOpenJobAds.all() as JobAdRow[]).map(toStoredJobAd);
+    },
+
+    mergeJobAd(mergedJobAdId: number, keptJobAdId: number) {
+      inTransaction(database, () => {
+        repointMergedJobAds.run({ mergedJobAdId, keptJobAdId });
+        moveContactLinks.run({ mergedJobAdId, keptJobAdId });
+        deleteContactLinks.run({ jobAdId: mergedJobAdId });
+      });
+    },
+
+    closeJobAds(jobAdIds: number[], closedAt: string) {
+      inTransaction(database, () => {
+        jobAdIds.forEach((jobAdId) => closeJobAdAndMergedVersions.run({ jobAdId, closedAt }));
+      });
     },
 
     linkKnownContact(identityKey: string, jobAdId: number) {
@@ -459,6 +525,12 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     markColdContactsSearched(companyId: number, searchedAt: string) {
       updateColdContactsSearchedAt.run({ companyId, searchedAt });
+    },
+
+    markCareerPagesRead(companyIds: number[], readAt: string) {
+      inTransaction(database, () => {
+        companyIds.forEach((companyId) => updateCareerPageReadAt.run({ companyId, readAt }));
+      });
     },
 
     isSuppressed(suppressionMarkers: string[]) {

@@ -1,5 +1,5 @@
 import type { AboutMe } from "./about-me";
-import type { Company, CompanyOrigin, CompanyStanding, FoundCompany } from "./company";
+import type { Company, CompanyOrigin, CompanyStanding, FoundCompany, TargetCompany } from "./company";
 import type {
   AdContact,
   ContactPerson,
@@ -11,12 +11,14 @@ import type {
   IdentifiedFoundContact,
 } from "./contact";
 import type { DailyRunEnding, DailyRunRecord } from "./daily-run";
-import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
+import type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd, StoredJobAd } from "./job-ad";
 import type { MessageDraft, MessageDraftRequest, SentMessage, WrittenMessage } from "./message-draft";
 import type { TargetProfile } from "./target-profile";
 
 export interface JobAdSource {
-  findJobAds(targetProfile: TargetProfile): Promise<FoundJobAd[]>;
+  readonly name: JobAdSourceName;
+  findJobAds(targetProfile: TargetProfile, careerPagesToRead: TargetCompany[]): Promise<FoundJobAd[]>;
+  findRemovedJobAds(jobAds: JobAd[]): Promise<JobAd[]>;
 }
 
 export interface Agent {
@@ -35,7 +37,11 @@ export interface Clock {
 }
 
 export interface Storage {
-  saveFoundJobAd(jobAd: FoundJobAd, seenAt: string): JobAd;
+  saveFoundJobAd(jobAd: FoundJobAd, seenAt: string): StoredJobAd;
+  findJobAd(jobAdId: number): StoredJobAd | null;
+  listOpenJobAds(): StoredJobAd[];
+  mergeJobAd(mergedJobAdId: number, keptJobAdId: number): void;
+  closeJobAds(jobAdIds: number[], closedAt: string): void;
   linkKnownContact(identityKey: string, jobAdId: number): boolean;
   isKnownContact(identityKey: string): boolean;
   saveNewAdContact(contact: IdentifiedFoundContact, companyName: string, jobAdId: number, foundAt: string): void;
@@ -56,6 +62,7 @@ export interface Storage {
   saveCompanyStanding(company: FoundCompany, companyKey: string, origin: CompanyOrigin, standing: CompanyStanding): void;
   setCompanyStanding(companyId: number, standing: CompanyStanding): void;
   markColdContactsSearched(companyId: number, searchedAt: string): void;
+  markCareerPagesRead(companyIds: number[], readAt: string): void;
   saveMessageDraft(draft: MessageDraft): void;
   findMessageDraft(contactId: number): MessageDraft | null;
   recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus): void;

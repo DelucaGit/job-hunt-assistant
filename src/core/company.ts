@@ -13,13 +13,14 @@ export type Company = FoundCompany & {
   origin: CompanyOrigin;
   standing: CompanyStanding;
   coldContactsSearchedAt: string | null;
+  careerPageReadAt: string | null;
 };
 
 export type TargetCompany = Company & { standing: "target" };
 
 export type BlockedCompany = Company & { standing: "blocked" };
 
-const legalFormSuffix = /\s+(ab|aktiebolag|ab \(publ\)|\(publ\))$/;
+const legalFormSuffix = /(\s+(ab|aktiebolag|\(publ\)))+$/;
 
 export function companyKeyOf(name: string): string {
   return name.replace(/\s+/g, " ").trim().toLowerCase().replace(legalFormSuffix, "").trim();

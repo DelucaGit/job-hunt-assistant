@@ -19,20 +19,21 @@ const testProfileSeed: ProfileSeed = {
 };
 
 export function createTestCore() {
-  const jobAdSource = new FakeJobAdSource();
+  const jobAdSource = new FakeJobAdSource("platsbanken");
+  const careerPageSource = new FakeJobAdSource("career-page");
   const agent = new FakeAgent();
   const messageWriter = new FakeMessageWriter();
   const clock = new ControllableClock(new Date("2026-12-01T07:00:00"));
   const storage = createSqliteStorage(openDatabase(":memory:"));
   const core = createJobHuntCore({
-    jobAdSources: [jobAdSource],
+    jobAdSources: [jobAdSource, careerPageSource],
     agent,
     messageWriter,
     clock,
     storage,
     seed: testProfileSeed,
   });
-  return { core, jobAdSource, agent, messageWriter, clock };
+  return { core, jobAdSource, careerPageSource, agent, messageWriter, clock };
 }
 
 export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
@@ -48,6 +49,7 @@ export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
     adUrl: "https://arbetsformedlingen.se/platsbanken/annonser/1000",
     applyUrl: "https://example.se/jobs/1000/apply",
     publishedAt: "2026-11-30T09:00:00",
+    closesAt: null,
     description: null,
     contactPersons: [],
     ...overrides,

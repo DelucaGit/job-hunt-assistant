@@ -34,7 +34,7 @@ export type {
 } from "./contact";
 export { allowedStatusChanges } from "./contact-status";
 export type { StatusChange } from "./contact-status";
-export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
+export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd, StoredJobAd } from "./job-ad";
 export type {
   Channel,
   FinalMessage,
