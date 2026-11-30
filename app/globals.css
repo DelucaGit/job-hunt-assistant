@@ -138,6 +138,21 @@ a {
   gap: 16px;
 }
 
+.status {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.linked-ads {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
 .empty {
   color: var(--muted);
 }

@@ -39,6 +39,7 @@ export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
     adUrl: "https://arbetsformedlingen.se/platsbanken/annonser/1000",
     applyUrl: "https://example.se/jobs/1000/apply",
     publishedAt: "2026-11-30T09:00:00",
+    contactPersons: [],
     ...overrides,
   };
 }

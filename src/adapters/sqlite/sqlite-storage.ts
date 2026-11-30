@@ -1,5 +1,16 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { AboutMe, FoundJobAd, JobAdSourceName, OrphanAd, Storage, TargetProfile } from "@/core";
+import type {
+  AboutMe,
+  AdContact,
+  ContactStatus,
+  FoundJobAd,
+  IdentifiedContactPerson,
+  JobAd,
+  JobAdSourceName,
+  Storage,
+  TargetProfile,
+} from "@/core";
+import { inTransaction } from "./transaction";
 
 type ProfileDocumentName = "target-profile" | "about-me";
 
@@ -17,7 +28,19 @@ type JobAdRow = {
   last_seen_at: string;
 };
 
-function toJobAd(row: JobAdRow): OrphanAd {
+type ContactRow = {
+  id: number;
+  name: string;
+  title: string | null;
+  email: string | null;
+  phone: string | null;
+  status: ContactStatus;
+  found_at: string;
+};
+
+type LinkedJobAdRow = JobAdRow & { contact_id: number };
+
+function toJobAd(row: JobAdRow): JobAd {
   return {
     id: row.id,
     source: row.source,
@@ -33,6 +56,29 @@ function toJobAd(row: JobAdRow): OrphanAd {
   };
 }
 
+function toAdContact(row: ContactRow, jobAds: JobAd[]): AdContact {
+  return {
+    id: row.id,
+    name: row.name,
+    title: row.title,
+    email: row.email,
+    phone: row.phone,
+    status: row.status,
+    foundAt: row.found_at,
+    jobAds,
+  };
+}
+
+function groupByContact(rows: LinkedJobAdRow[]): Map<number, JobAd[]> {
+  const jobAdsByContact = new Map<number, JobAd[]>();
+  for (const row of rows) {
+    const jobAds = jobAdsByContact.get(row.contact_id) ?? [];
+    jobAds.push(toJobAd(row));
+    jobAdsByContact.set(row.contact_id, jobAds);
+  }
+  return jobAdsByContact;
+}
+
 export function createSqliteStorage(database: DatabaseSync): Storage {
   const upsertJobAd = database.prepare(`
     INSERT INTO job_ads (source, source_id, title, employer_name, location, ad_url, apply_url, published_at, first_seen_at, last_seen_at)
@@ -45,8 +91,35 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       apply_url = excluded.apply_url,
       published_at = excluded.published_at,
       last_seen_at = excluded.last_seen_at
+    RETURNING id
   `);
-  const selectOrphanAds = database.prepare("SELECT * FROM job_ads ORDER BY published_at DESC, id DESC");
+  const upsertContact = database.prepare(`
+    INSERT INTO contacts (identity_key, name, title, email, phone, found_at)
+    VALUES (:identityKey, :name, :title, :email, :phone, :foundAt)
+    ON CONFLICT (identity_key) DO UPDATE SET
+      title = coalesce(excluded.title, contacts.title),
+      email = coalesce(excluded.email, contacts.email),
+      phone = coalesce(excluded.phone, contacts.phone)
+    RETURNING id
+  `);
+  const linkContactToJobAd = database.prepare(
+    "INSERT OR IGNORE INTO contact_job_ads (contact_id, job_ad_id) VALUES (:contactId, :jobAdId)",
+  );
+  const selectOrphanAds = database.prepare(`
+    SELECT * FROM job_ads
+    WHERE NOT EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.job_ad_id = job_ads.id)
+    ORDER BY published_at DESC, id DESC
+  `);
+  const selectAdContacts = database.prepare(`
+    SELECT contacts.* FROM contacts
+    WHERE EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.contact_id = contacts.id)
+    ORDER BY found_at DESC, id DESC
+  `);
+  const selectLinkedJobAds = database.prepare(`
+    SELECT job_ads.*, contact_job_ads.contact_id FROM job_ads
+    JOIN contact_job_ads ON contact_job_ads.job_ad_id = job_ads.id
+    ORDER BY job_ads.published_at DESC, job_ads.id DESC
+  `);
   const selectProfileDocument = database.prepare("SELECT content FROM profile_documents WHERE name = ?");
   const upsertProfileDocument = database.prepare(`
     INSERT INTO profile_documents (name, content) VALUES (:name, :content)
@@ -64,11 +137,27 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
   return {
     saveFoundJobAd(jobAd: FoundJobAd, seenAt: string) {
-      upsertJobAd.run({ ...jobAd, seenAt });
+      const { contactPersons, ...columns } = jobAd;
+      const { id } = upsertJobAd.get({ ...columns, seenAt }) as { id: number };
+      return id;
+    },
+
+    saveAdContact(person: IdentifiedContactPerson, jobAdId: number, foundAt: string) {
+      inTransaction(database, () => {
+        const { id: contactId } = upsertContact.get({ ...person, foundAt }) as { id: number };
+        linkContactToJobAd.run({ contactId, jobAdId });
+      });
     },
 
     listOrphanAds() {
       return (selectOrphanAds.all() as JobAdRow[]).map(toJobAd);
+    },
+
+    listAdContacts() {
+      const jobAdsByContact = groupByContact(selectLinkedJobAds.all() as LinkedJobAdRow[]);
+      return (selectAdContacts.all() as ContactRow[]).map((row) =>
+        toAdContact(row, jobAdsByContact.get(row.id) ?? []),
+      );
     },
 
     loadTargetProfile() {
