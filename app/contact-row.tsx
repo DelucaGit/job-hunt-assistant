@@ -1,6 +1,8 @@
+import { sharedAppCore } from "@/composition/shared-app-core";
 import { allowedStatusChanges } from "@/core";
 import type { Contact, JobAd } from "@/core";
 import { ContactActions } from "./contact-actions";
+import { MessageDraftPanel } from "./message-draft-panel";
 
 type ContactWithJobAds = Contact & { jobAds: JobAd[] };
 
@@ -39,6 +41,16 @@ function ContactDetails({ contact }: { contact: Contact }) {
   );
 }
 
+function canWriteEmailTo(contact: Contact): boolean {
+  return contact.email !== null && allowedStatusChanges(contact.status).includes("Contacted");
+}
+
+function EmailDraft({ contact }: { contact: Contact }) {
+  const draft = sharedAppCore().messageDraft(contact.id);
+  const initialDraft = draft && { subject: draft.subject, body: draft.body };
+  return <MessageDraftPanel contactId={contact.id} initialDraft={initialDraft} />;
+}
+
 export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
   return (
     <li className="item">
@@ -60,6 +72,7 @@ export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
         name={contact.name}
         statusChanges={allowedStatusChanges(contact.status)}
       />
+      {canWriteEmailTo(contact) && <EmailDraft contact={contact} />}
     </li>
   );
 }
