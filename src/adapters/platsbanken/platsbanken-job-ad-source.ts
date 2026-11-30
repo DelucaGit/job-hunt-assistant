@@ -10,6 +10,7 @@ type PlatsbankenAd = {
   headline: string | null;
   publication_date: string;
   employer: { name: string | null; organization_number: string | null } | null;
+  description: { text: string | null } | null;
   application_details: { url: string | null; email: string | null } | null;
   workplace_address: { municipality: string | null; city: string | null } | null;
   application_contacts: PlatsbankenContact[] | null;
@@ -87,6 +88,7 @@ function toFoundJobAd(ad: PlatsbankenAd, remote: boolean): FoundJobAd {
     adUrl: ad.webpage_url,
     applyUrl: applyUrlOf(ad),
     publishedAt: ad.publication_date,
+    description: ad.description?.text ?? null,
     contactPersons: (ad.application_contacts ?? []).map(toContactPerson),
   };
 }

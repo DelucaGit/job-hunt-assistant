@@ -14,6 +14,7 @@ export type FoundJobAd = {
   adUrl: string;
   applyUrl: string;
   publishedAt: string;
+  description: string | null;
   contactPersons: ContactPerson[];
 };
 

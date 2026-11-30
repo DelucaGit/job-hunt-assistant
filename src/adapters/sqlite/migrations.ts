@@ -58,6 +58,26 @@ const migrations: string[] = [
      source_url TEXT NOT NULL
    );
    CREATE INDEX contact_research_by_contact ON contact_research (contact_id);`,
+  `ALTER TABLE job_ads ADD COLUMN description TEXT;
+   CREATE TABLE message_drafts (
+     contact_id INTEGER PRIMARY KEY REFERENCES contacts (id) ON DELETE CASCADE,
+     channel TEXT NOT NULL,
+     language TEXT NOT NULL,
+     subject TEXT NOT NULL,
+     body TEXT NOT NULL,
+     generated_at TEXT NOT NULL
+   );
+   CREATE TABLE sent_messages (
+     id INTEGER PRIMARY KEY,
+     contact_id INTEGER NOT NULL REFERENCES contacts (id) ON DELETE CASCADE,
+     channel TEXT NOT NULL,
+     language TEXT NOT NULL,
+     subject TEXT NOT NULL,
+     body TEXT NOT NULL,
+     draft_body TEXT NOT NULL,
+     sent_at TEXT NOT NULL
+   );
+   CREATE INDEX sent_messages_by_contact ON sent_messages (contact_id, sent_at);`,
   `CREATE TABLE companies (
      id INTEGER PRIMARY KEY,
      company_key TEXT NOT NULL UNIQUE,

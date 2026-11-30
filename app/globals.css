@@ -284,3 +284,54 @@ a {
 .action-button-danger {
   color: var(--danger);
 }
+
+.message-draft {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.draft-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.action-button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.draft-failure {
+  margin: 0;
+  color: var(--danger);
+}
+
+.draft-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.draft-editor label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.draft-editor input,
+.draft-editor textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}

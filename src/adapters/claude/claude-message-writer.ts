@@ -1,0 +1,100 @@
+import os from "node:os";
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
+import type { JobAd, MessageDraftRequest, MessageWriter, WrittenMessage } from "@/core";
+
+const writtenMessageSchema = z.object({
+  subject: z.string().min(1),
+  body: z.string().min(1),
+});
+
+const outputSchema = z.toJSONSchema(writtenMessageSchema, { target: "draft-7" });
+
+const systemPrompt = [
+  "You write one short, personal first message from a job-seeking developer to one person at a company.",
+  "Use only the facts you are given and facts you find on public web pages about the company or the Job Ad. Never invent facts about the sender, the recipient or the company. If little is known about the recipient, lean on the Job Ad and the company.",
+  "Connect one real project or experience of the sender to the Job Ad or the company, concretely.",
+  "Sound like a real person: plain, warm, direct, a few short paragraphs, no buzzwords, no flattery, no em dashes, no lists, no phrases like 'I hope this finds you well' or 'I am excited to'.",
+  "End with a simple, low-pressure question, and sign with the sender's first name.",
+  "Never log in anywhere. Only use web search and web fetch on public pages.",
+].join("\n");
+
+function describeJobAd(jobAd: JobAd): string {
+  return [
+    `Title: ${jobAd.title}`,
+    `Employer: ${jobAd.employerName}`,
+    `Location: ${jobAd.location ?? "not given"}`,
+    `Ad: ${jobAd.adUrl}`,
+    `Text:\n${jobAd.description ?? "not stored; fetch the ad page if you need it"}`,
+  ].join("\n");
+}
+
+function describeResearch(request: MessageDraftRequest): string {
+  const facts = request.contactResearch ?? [];
+  if (facts.length === 0) return "None gathered.";
+  return facts.map((fact) => `- ${fact.fact} (source: ${fact.sourceUrl})`).join("\n");
+}
+
+function describeOwnMessages(request: MessageDraftRequest): string {
+  const messages = request.aboutMe.ownMessages;
+  if (messages.length === 0) return "None yet.";
+  return messages.map((message) => `---\n${message}`).join("\n");
+}
+
+function promptFor(request: MessageDraftRequest): string {
+  const { contact, jobAds, targetProfile } = request;
+  return [
+    `Write an ${request.channel} with a subject line, in ${request.language}.`,
+    jobAds.length > 0
+      ? "This is about the Job Ad(s) below: refer to the specific role."
+      : "There is no open Job Ad: write a genuine, curious first contact.",
+    "",
+    "## Recipient",
+    `Name: ${contact.name}`,
+    `Title: ${contact.title ?? "unknown"}`,
+    "",
+    "## Contact Research",
+    describeResearch(request),
+    "",
+    "## Job Ads",
+    jobAds.map(describeJobAd).join("\n\n") || "None.",
+    "",
+    "## What the sender is looking for",
+    `Roles: ${targetProfile.roles.join(", ")}`,
+    `Preferred seniority: ${targetProfile.seniority.preferred}`,
+    "",
+    "## About the sender (the only facts you may state about them)",
+    request.aboutMe.text,
+    "",
+    "## Messages the sender wrote themself (match this voice)",
+    describeOwnMessages(request),
+  ].join("\n");
+}
+
+export class ClaudeMessageWriter implements MessageWriter {
+  async writeMessage(request: MessageDraftRequest): Promise<WrittenMessage> {
+    for await (const message of query({
+      prompt: promptFor(request),
+      options: {
+        model: "sonnet",
+        tools: ["WebSearch", "WebFetch"],
+        allowedTools: ["WebSearch", "WebFetch"],
+        permissionMode: "dontAsk",
+        settingSources: [],
+        persistSession: false,
+        maxTurns: 10,
+        systemPrompt,
+        outputFormat: { type: "json_schema", schema: outputSchema },
+        cwd: os.tmpdir(),
+      },
+    })) {
+      if (message.type === "result") {
+        if (message.subtype === "success" && !message.is_error && message.structured_output) {
+          return writtenMessageSchema.parse(message.structured_output);
+        }
+        throw new Error(`Message Draft agent run failed: ${message.subtype}`);
+      }
+    }
+    throw new Error("Message Draft agent run ended without a result");
+  }
+}

@@ -15,6 +15,8 @@ import type {
   IdentifiedFoundContact,
   JobAd,
   JobAdSourceName,
+  MessageDraft,
+  SentMessage,
   Storage,
   TargetProfile,
 } from "@/core";
@@ -35,6 +37,7 @@ type JobAdRow = {
   ad_url: string;
   apply_url: string;
   published_at: string;
+  description: string | null;
   first_seen_at: string;
   last_seen_at: string;
 };
@@ -91,8 +94,53 @@ function toJobAd(row: JobAdRow): JobAd {
     adUrl: row.ad_url,
     applyUrl: row.apply_url,
     publishedAt: row.published_at,
+    description: row.description,
     firstSeenAt: row.first_seen_at,
     lastSeenAt: row.last_seen_at,
+  };
+}
+
+type MessageDraftRow = {
+  contact_id: number;
+  channel: MessageDraft["channel"];
+  language: MessageDraft["language"];
+  subject: string;
+  body: string;
+  generated_at: string;
+};
+
+function toMessageDraft(row: MessageDraftRow): MessageDraft {
+  return {
+    contactId: row.contact_id,
+    channel: row.channel,
+    language: row.language,
+    subject: row.subject,
+    body: row.body,
+    generatedAt: row.generated_at,
+  };
+}
+
+type SentMessageRow = {
+  id: number;
+  contact_id: number;
+  channel: SentMessage["channel"];
+  language: SentMessage["language"];
+  subject: string;
+  body: string;
+  draft_body: string;
+  sent_at: string;
+};
+
+function toSentMessage(row: SentMessageRow): SentMessage {
+  return {
+    id: row.id,
+    contactId: row.contact_id,
+    channel: row.channel,
+    language: row.language,
+    subject: row.subject,
+    body: row.body,
+    draftBody: row.draft_body,
+    sentAt: row.sent_at,
   };
 }
 
@@ -161,9 +209,9 @@ function toFlag(value: boolean | null): number | null {
 export function createSqliteStorage(database: DatabaseSync): Storage {
   const upsertJobAd = database.prepare(`
     INSERT INTO job_ads (source, source_id, title, employer_name, employer_organization_number, location, remote,
-      requires_experience, ad_url, apply_url, published_at, first_seen_at, last_seen_at)
+      requires_experience, ad_url, apply_url, published_at, description, first_seen_at, last_seen_at)
     VALUES (:source, :sourceId, :title, :employerName, :employerOrganizationNumber, :location, :remote,
-      :requiresExperience, :adUrl, :applyUrl, :publishedAt, :seenAt, :seenAt)
+      :requiresExperience, :adUrl, :applyUrl, :publishedAt, :description, :seenAt, :seenAt)
     ON CONFLICT (source, source_id) DO UPDATE SET
       title = excluded.title,
       employer_name = excluded.employer_name,
@@ -174,6 +222,7 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       ad_url = excluded.ad_url,
       apply_url = excluded.apply_url,
       published_at = excluded.published_at,
+      description = coalesce(excluded.description, job_ads.description),
       last_seen_at = excluded.last_seen_at
     RETURNING *
   `);
@@ -221,6 +270,25 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     JOIN contact_job_ads ON contact_job_ads.job_ad_id = job_ads.id
   `);
   const selectResearch = database.prepare("SELECT contact_id, fact, source_url FROM contact_research ORDER BY id");
+  const upsertMessageDraft = database.prepare(`
+    INSERT INTO message_drafts (contact_id, channel, language, subject, body, generated_at)
+    VALUES (:contactId, :channel, :language, :subject, :body, :generatedAt)
+    ON CONFLICT (contact_id) DO UPDATE SET
+      channel = excluded.channel,
+      language = excluded.language,
+      subject = excluded.subject,
+      body = excluded.body,
+      generated_at = excluded.generated_at
+  `);
+  const selectMessageDraft = database.prepare("SELECT * FROM message_drafts WHERE contact_id = :contactId");
+  const deleteMessageDraft = database.prepare("DELETE FROM message_drafts WHERE contact_id = :contactId");
+  const insertSentMessage = database.prepare(`
+    INSERT INTO sent_messages (contact_id, channel, language, subject, body, draft_body, sent_at)
+    VALUES (:contactId, :channel, :language, :subject, :body, :draftBody, :sentAt)
+  `);
+  const selectSentMessages = database.prepare(
+    "SELECT * FROM sent_messages WHERE contact_id = :contactId ORDER BY sent_at, id",
+  );
   const selectProfileDocument = database.prepare("SELECT content FROM profile_documents WHERE name = ?");
   const upsertProfileDocument = database.prepare(`
     INSERT INTO profile_documents (name, content) VALUES (:name, :content)
@@ -395,6 +463,27 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     isSuppressed(suppressionMarkers: string[]) {
       return suppressionMarkers.some((marker) => selectSuppressionMarker.get({ marker }) !== undefined);
+    },
+
+    saveMessageDraft(draft: MessageDraft) {
+      upsertMessageDraft.run(draft);
+    },
+
+    findMessageDraft(contactId: number) {
+      const row = selectMessageDraft.get({ contactId }) as MessageDraftRow | undefined;
+      return row ? toMessageDraft(row) : null;
+    },
+
+    recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus) {
+      inTransaction(database, () => {
+        insertSentMessage.run(sentMessage);
+        deleteMessageDraft.run({ contactId: sentMessage.contactId });
+        updateContactStatus.run({ contactId: sentMessage.contactId, status: newStatus });
+      });
+    },
+
+    listSentMessages(contactId: number) {
+      return (selectSentMessages.all({ contactId }) as SentMessageRow[]).map(toSentMessage);
     },
 
     loadTargetProfile() {

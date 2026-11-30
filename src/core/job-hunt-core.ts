@@ -15,8 +15,10 @@ import { assertStatusChangeAllowed, belongsInTabs } from "./contact-status";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
-import type { Agent, Clock, JobAdSource, Storage } from "./ports";
+import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 import { createRanking } from "./ranking";
+import { chooseChannel, chooseMessageLanguage } from "./message-draft";
+import type { FinalMessage, MessageDraft, SentMessage } from "./message-draft";
 import { suppressionMarkersOf } from "./suppression";
 import type { TargetProfile } from "./target-profile";
 
@@ -33,6 +35,7 @@ export type ProfileSeed = {
 export type JobHuntCoreDependencies = {
   jobAdSources: JobAdSource[];
   agent: Agent;
+  messageWriter: MessageWriter;
   clock: Clock;
   storage: Storage;
   seed: ProfileSeed;
@@ -50,6 +53,10 @@ export type JobHuntCore = {
   markReplied(contactId: number): void;
   dismiss(contactId: number): void;
   erase(contactId: number): void;
+  generateMessageDraft(contactId: number): Promise<MessageDraft>;
+  messageDraft(contactId: number): MessageDraft | null;
+  markSent(contactId: number, finalMessage: FinalMessage): void;
+  sentMessages(contactId: number): SentMessage[];
   targetProfile(): TargetProfile;
   editTargetProfile(targetProfile: TargetProfile): void;
   aboutMe(): AboutMe;
@@ -94,7 +101,7 @@ function withoutBlockedCompanies<Visible extends ContactWithJobAds>(
 }
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
-  const { jobAdSources, agent, clock, storage, seed } = dependencies;
+  const { jobAdSources, agent, messageWriter, clock, storage, seed } = dependencies;
   const companies = createCompanyDirectory(storage);
   seedProfileOnFirstRun(storage, seed);
 
@@ -284,6 +291,27 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
   }
 
+  async function writeMessageDraft(contact: HistoryContact): Promise<MessageDraft> {
+    const channel = chooseChannel(contact);
+    const language = chooseMessageLanguage(contact.jobAds, null);
+    const written = await messageWriter.writeMessage({
+      channel,
+      language,
+      aboutMe: currentAboutMe(),
+      targetProfile: currentTargetProfile(),
+      contact: { name: contact.name, title: contact.title, email: contact.email, phone: contact.phone },
+      jobAds: contact.jobAds,
+      contactResearch: contact.research,
+    });
+    return { ...written, contactId: contact.id, channel, language, generatedAt: clock.now().toISOString() };
+  }
+
+  function existingMessageDraft(contactId: number): MessageDraft {
+    const draft = storage.findMessageDraft(contactId);
+    if (draft === null) throw new Error(`Contact ${contactId} has no Message Draft.`);
+    return draft;
+  }
+
   return {
     runDaily() {
       const startedAt = clock.now();
@@ -355,6 +383,37 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
     erase(contactId) {
       removeAndSuppress(existingContact(contactId));
+    },
+
+    async generateMessageDraft(contactId) {
+      const draft = await writeMessageDraft(existingContact(contactId));
+      storage.saveMessageDraft(draft);
+      return draft;
+    },
+
+    messageDraft(contactId) {
+      return storage.findMessageDraft(contactId);
+    },
+
+    markSent(contactId, finalMessage) {
+      assertStatusChangeAllowed(existingContact(contactId).status, "Contacted");
+      const draft = existingMessageDraft(contactId);
+      storage.recordSentMessage(
+        {
+          contactId,
+          channel: draft.channel,
+          language: draft.language,
+          subject: finalMessage.subject,
+          body: finalMessage.body,
+          draftBody: draft.body,
+          sentAt: clock.now().toISOString(),
+        },
+        "Contacted",
+      );
+    },
+
+    sentMessages(contactId) {
+      return storage.listSentMessages(contactId);
     },
 
     targetProfile: currentTargetProfile,

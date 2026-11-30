@@ -12,6 +12,7 @@ import type {
 } from "./contact";
 import type { DailyRunEnding, DailyRunRecord } from "./daily-run";
 import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
+import type { MessageDraft, MessageDraftRequest, SentMessage, WrittenMessage } from "./message-draft";
 import type { TargetProfile } from "./target-profile";
 
 export interface JobAdSource {
@@ -23,6 +24,10 @@ export interface Agent {
   researchContact(person: ContactPerson, jobAd: JobAd): Promise<ContactProfile>;
   findTargetCompanies(targetProfile: TargetProfile): Promise<FoundCompany[]>;
   findColdContacts(company: Company): Promise<FoundColdContact[]>;
+}
+
+export interface MessageWriter {
+  writeMessage(request: MessageDraftRequest): Promise<WrittenMessage>;
 }
 
 export interface Clock {
@@ -51,6 +56,10 @@ export interface Storage {
   saveCompanyStanding(company: FoundCompany, companyKey: string, origin: CompanyOrigin, standing: CompanyStanding): void;
   setCompanyStanding(companyId: number, standing: CompanyStanding): void;
   markColdContactsSearched(companyId: number, searchedAt: string): void;
+  saveMessageDraft(draft: MessageDraft): void;
+  findMessageDraft(contactId: number): MessageDraft | null;
+  recordSentMessage(sentMessage: Omit<SentMessage, "id">, newStatus: ContactStatus): void;
+  listSentMessages(contactId: number): SentMessage[];
   loadTargetProfile(): TargetProfile | null;
   saveTargetProfile(targetProfile: TargetProfile): void;
   loadAboutMe(): AboutMe | null;
