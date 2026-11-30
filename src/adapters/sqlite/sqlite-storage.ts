@@ -228,8 +228,8 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   `);
   const selectContactIdByIdentityKey = database.prepare("SELECT id FROM contacts WHERE identity_key = :identityKey");
   const upsertContact = database.prepare(`
-    INSERT INTO contacts (identity_key, name, title, email, phone, linkedin_url, company_name, found_at)
-    VALUES (:identityKey, :name, :title, :email, :phone, :linkedInUrl, :companyName, :foundAt)
+    INSERT INTO contacts (identity_key, name, title, email, phone, linkedin_url, company_name, found_at, last_activity_at)
+    VALUES (:identityKey, :name, :title, :email, :phone, :linkedInUrl, :companyName, :foundAt, :foundAt)
     ON CONFLICT (identity_key) DO UPDATE SET
       title = coalesce(excluded.title, contacts.title),
       email = coalesce(excluded.email, contacts.email),
@@ -261,6 +261,13 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const selectContact = database.prepare("SELECT * FROM contacts WHERE id = :contactId");
   const updateContactStatus = database.prepare("UPDATE contacts SET status = :status WHERE id = :contactId");
   const deleteContact = database.prepare("DELETE FROM contacts WHERE id = :contactId");
+  const updateContactLastActivity = database.prepare(
+    "UPDATE contacts SET last_activity_at = max(last_activity_at, :activeAt) WHERE id = :contactId",
+  );
+  const selectContactsLastActiveBefore = database.prepare(
+    "SELECT * FROM contacts WHERE status IN (SELECT value FROM json_each(:statuses)) AND last_activity_at < :before",
+  );
+  const deleteResearchOf = database.prepare("DELETE FROM contact_research WHERE contact_id = :contactId");
   const insertSuppressionMarker = database.prepare(
     "INSERT OR IGNORE INTO suppression_markers (marker) VALUES (:marker)",
   );
@@ -442,6 +449,22 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       inTransaction(database, () => {
         suppressionMarkers.forEach((marker) => insertSuppressionMarker.run({ marker }));
         deleteContact.run({ contactId });
+      });
+    },
+
+    recordContactActivity(contactId: number, activeAt: string) {
+      updateContactLastActivity.run({ contactId, activeAt });
+    },
+
+    listContactsLastActiveBefore(statuses: ContactStatus[], before: string) {
+      const rows = selectContactsLastActiveBefore.all({ statuses: JSON.stringify(statuses), before }) as ContactRow[];
+      return rows.length === 0 ? [] : withJobAds(rows);
+    },
+
+    deleteContactResearchAndPastedProfile(contactId: number) {
+      inTransaction(database, () => {
+        deleteResearchOf.run({ contactId });
+        deletePastedProfileOf.run({ contactId });
       });
     },
 

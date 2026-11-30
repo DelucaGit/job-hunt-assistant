@@ -102,6 +102,14 @@ const migrations: string[] = [
      pasted_at TEXT NOT NULL
    );
    CREATE INDEX sent_messages_by_sent_at ON sent_messages (sent_at);`,
+  `ALTER TABLE contacts ADD COLUMN last_activity_at TEXT;
+   UPDATE contacts SET last_activity_at = max(
+     found_at,
+     coalesce((SELECT max(sent_at) FROM sent_messages WHERE sent_messages.contact_id = contacts.id), found_at),
+     coalesce((SELECT generated_at FROM message_drafts WHERE message_drafts.contact_id = contacts.id), found_at),
+     coalesce((SELECT pasted_at FROM pasted_profiles WHERE pasted_profiles.contact_id = contacts.id), found_at)
+   );
+   CREATE INDEX contacts_by_status_and_last_activity ON contacts (status, last_activity_at);`,
 ];
 
 export function migrate(database: DatabaseSync): void {

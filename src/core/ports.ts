@@ -49,6 +49,9 @@ export interface Storage {
   findContact(contactId: number): HistoryContact | null;
   setContactStatus(contactId: number, status: ContactStatus): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
+  recordContactActivity(contactId: number, activeAt: string): void;
+  listContactsLastActiveBefore(statuses: ContactStatus[], before: string): HistoryContact[];
+  deleteContactResearchAndPastedProfile(contactId: number): void;
   isSuppressed(suppressionMarkers: string[]): boolean;
   listCompanies(): Company[];
   findCompany(companyId: number): Company | null;
