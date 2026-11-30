@@ -85,6 +85,11 @@ export function keptAndMergedVersions(existing: StoredJobAd, found: StoredJobAd)
   return found.namesContactPerson && !existing.namesContactPerson ? [found, existing] : [existing, found];
 }
 
+export function contactSearchUrlOf(jobAd: Pick<JobAd, "title" | "employerName">): string {
+  const query = `"${jobAd.employerName}" ${jobAd.title} recruiter OR "hiring manager" OR rekryterare`;
+  return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+}
+
 export function hasPassedClosingDate(jobAd: JobAd, now: Date): boolean {
   return jobAd.closesAt !== null && new Date(jobAd.closesAt).getTime() < now.getTime();
 }

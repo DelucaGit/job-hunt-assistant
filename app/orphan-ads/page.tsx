@@ -1,4 +1,5 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
+import { contactSearchUrlOf } from "@/core";
 import type { OrphanAd } from "@/core";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,9 @@ function OrphanAdRow({ ad }: { ad: OrphanAd }) {
         </a>
         <a href={ad.applyUrl} target="_blank" rel="noreferrer">
           Apply
+        </a>
+        <a href={contactSearchUrlOf(ad)} target="_blank" rel="noreferrer">
+          Find contact
         </a>
       </div>
     </li>
