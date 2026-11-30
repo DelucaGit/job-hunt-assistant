@@ -11,21 +11,23 @@ import type {
   HistoryContact,
   IdentifiedContactPerson,
 } from "./contact";
-import { assertStatusChangeAllowed, belongsInTabs } from "./contact-status";
+import { assertStatusChangeAllowed, belongsInTabs, dueFollowUpReason, statusChangesFor } from "./contact-status";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import type { FoundJobAd, JobAd, OrphanAd } from "./job-ad";
 import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 import { createRanking } from "./ranking";
-import { chooseChannel, chooseMessageLanguage } from "./message-draft";
+import { chooseMessageLanguage, draftChannelFor, hasSubject, maximumLengthOf } from "./message-draft";
 import type {
   Channel,
   DraftRewrite,
   DraftRewriteRequest,
   FinalMessage,
   MessageDraft,
+  MessageDraftRequest,
   MessageLanguage,
   SentMessage,
+  WrittenMessage,
 } from "./message-draft";
 import { chooseVoiceExamples, recentSentMessagesForVoice } from "./voice";
 import {
@@ -65,6 +67,7 @@ export type JobHuntCore = {
   coldContacts(): ColdContact[];
   contactHistory(): HistoryContact[];
   markContacted(contactId: number): void;
+  markAccepted(contactId: number): Promise<MessageDraft>;
   markReplied(contactId: number): void;
   dismiss(contactId: number): void;
   erase(contactId: number): void;
@@ -231,6 +234,14 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return added;
   }
 
+  function enterDueFollowUps(): void {
+    const now = clock.now();
+    for (const contact of storage.listAllContacts()) {
+      const reason = dueFollowUpReason(contact, now);
+      if (reason !== null) storage.moveContactToFollowUp(contact.id, reason);
+    }
+  }
+
   function companiesDueForColdContactSearch(): TargetCompany[] {
     const now = clock.now();
     return companies
@@ -280,6 +291,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
   async function searchAndSave(): Promise<DailyRunResult> {
     applyRetention();
+    enterDueFollowUps();
     await seedTargetCompaniesOnce();
     const blocked = companies.blockedFilter();
     const foundJobAds = await findJobAdsInAllSources(blocked);
@@ -318,7 +330,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
 
   function changeStatus(contactId: number, status: "Contacted" | "Replied"): void {
     assertStatusChangeAllowed(existingContact(contactId).status, status);
-    storage.setContactStatus(contactId, status);
+    storage.setContactStatus(contactId, status, clock.now().toISOString());
     recordActivity(contactId);
   }
 
@@ -331,9 +343,15 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
   }
 
+  function draftChannelOf(contact: HistoryContact): Channel {
+    const channel = draftChannelFor(contact);
+    if (channel === null) throw new Error(`No Message Draft can be written for Contact ${contact.id} now.`);
+    return channel;
+  }
+
   function draftChoiceByRule(contact: HistoryContact, pastedProfile: string | null): DraftChoice {
     return {
-      channel: chooseChannel(contact),
+      channel: draftChannelOf(contact),
       language: chooseMessageLanguage(contact.jobAds, pastedProfile),
     };
   }
@@ -348,13 +366,23 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     };
   }
 
+  async function writeWithinLength(request: MessageDraftRequest): Promise<WrittenMessage> {
+    const fits = (written: WrittenMessage) =>
+      request.maximumLength === undefined || written.body.length <= request.maximumLength;
+    const first = await messageWriter.writeMessage(request);
+    if (fits(first)) return first;
+    const second = await messageWriter.writeMessage(request);
+    if (fits(second)) return second;
+    throw new Error(`The ${request.channel} is longer than ${request.maximumLength} characters.`);
+  }
+
   async function writeMessageDraft(
     contact: HistoryContact,
     pastedProfile: string | null,
     choice: DraftChoice,
   ): Promise<MessageDraft> {
     const { channel, language, rewrite } = choice;
-    const written = await messageWriter.writeMessage({
+    const written = await writeWithinLength({
       channel,
       language,
       aboutMe: currentAboutMe(),
@@ -365,8 +393,13 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       pastedProfile: pastedProfile ?? undefined,
       voiceExamples: chooseVoiceExamples(storage.listRecentSentMessages(recentSentMessagesForVoice)),
       rewrite,
+      maximumLength: maximumLengthOf(channel),
+      earlierMessagesToContact: storage
+        .listSentMessages(contact.id)
+        .map(({ channel, subject, body, sentAt }) => ({ channel, subject, body, sentAt })),
     });
-    return { ...written, contactId: contact.id, channel, language, generatedAt: clock.now().toISOString() };
+    const subject = hasSubject(channel) ? written.subject : "";
+    return { subject, body: written.body, contactId: contact.id, channel, language, generatedAt: clock.now().toISOString() };
   }
 
   async function writeAndSaveMessageDraft(
@@ -378,6 +411,17 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     storage.saveMessageDraft(draft);
     recordActivity(contact.id);
     return draft;
+  }
+
+  function generateAndSaveDraft(contact: HistoryContact): Promise<MessageDraft> {
+    const pastedProfile = storage.findPastedProfile(contact.id);
+    return writeAndSaveMessageDraft(contact, pastedProfile, draftChoiceByRule(contact, pastedProfile));
+  }
+
+  function statusAfterSending(contact: HistoryContact): "Contacted" | "Accepted" {
+    if (contact.status === "Accepted") return "Accepted";
+    assertStatusChangeAllowed(contact.status, "Contacted");
+    return "Contacted";
   }
 
   function existingMessageDraft(contactId: number): MessageDraft {
@@ -417,6 +461,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     adContacts() {
+      enterDueFollowUps();
       const ranking = currentRanking();
       return withoutBlockedCompanies(storage.listAdContacts(), companies.blockedFilter())
         .filter((contact) => belongsInTabs(contact.status) && contact.jobAds.length > 0)
@@ -425,6 +470,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     coldContacts() {
+      enterDueFollowUps();
       const ranking = currentRanking();
       return visibleContacts()
         .filter((contact) => contact.jobAds.length === 0 && belongsInTabs(contact.status))
@@ -438,11 +484,22 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     contactHistory() {
+      enterDueFollowUps();
       return visibleContacts().filter((contact) => !belongsInTabs(contact.status));
     },
 
     markContacted(contactId) {
       changeStatus(contactId, "Contacted");
+    },
+
+    async markAccepted(contactId) {
+      const contact = existingContact(contactId);
+      if (!statusChangesFor(contact).includes("Accepted")) {
+        throw new Error(`Contact ${contactId} has no pending connection request to accept.`);
+      }
+      storage.markContactAccepted(contactId, clock.now().toISOString());
+      recordActivity(contactId);
+      return generateAndSaveDraft(existingContact(contactId));
     },
 
     markReplied(contactId) {
@@ -460,9 +517,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     generateMessageDraft(contactId) {
-      const contact = existingContact(contactId);
-      const pastedProfile = storage.findPastedProfile(contactId);
-      return writeAndSaveMessageDraft(contact, pastedProfile, draftChoiceByRule(contact, pastedProfile));
+      return generateAndSaveDraft(existingContact(contactId));
     },
 
     rewriteMessageDraft(contactId, rewrite) {
@@ -476,7 +531,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     },
 
     markSent(contactId, finalMessage) {
-      assertStatusChangeAllowed(existingContact(contactId).status, "Contacted");
+      const newStatus = statusAfterSending(existingContact(contactId));
       const draft = existingMessageDraft(contactId);
       storage.recordSentMessage(
         {
@@ -488,7 +543,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
           draftBody: draft.body,
           sentAt: clock.now().toISOString(),
         },
-        "Contacted",
+        newStatus,
       );
       recordActivity(contactId);
     },

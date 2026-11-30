@@ -51,7 +51,7 @@ test("six-month retention removes Contact Research and Pasted Profile but keeps 
   await core.runDaily();
 
   const kept = contactNamed("Anna Andersson");
-  expect(kept).toMatchObject({ name: "Anna Andersson", companyName: "Example AB", status: "Contacted", research: [] });
+  expect(kept).toMatchObject({ name: "Anna Andersson", companyName: "Example AB", status: "Follow Up", research: [] });
   expect(core.pastedProfile(anna.id)).toBeNull();
   expect(core.sentMessages(anna.id).map((message) => message.body)).toEqual(["Hi Anna"]);
 });

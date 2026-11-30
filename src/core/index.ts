@@ -27,19 +27,21 @@ export type {
   ContactProfile,
   ContactResearchFact,
   ContactStatus,
+  FollowUpReason,
   FoundContact,
   HistoryContact,
   IdentifiedContactPerson,
   IdentifiedFoundContact,
 } from "./contact";
-export { allowedStatusChanges } from "./contact-status";
+export { allowedStatusChanges, statusChangesFor } from "./contact-status";
 export type { StatusChange } from "./contact-status";
 export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd } from "./job-ad";
-export { channels, messageLanguages } from "./message-draft";
+export { channels, connectionNoteMaximumLength, draftChannelFor, hasSubject, messageLanguages } from "./message-draft";
 export type {
   Channel,
   DraftRewrite,
   DraftRewriteRequest,
+  EarlierMessage,
   FinalMessage,
   MessageDraft,
   MessageDraftRequest,
