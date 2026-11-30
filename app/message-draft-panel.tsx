@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { generateMessageDraft, markMessageSent } from "./message-actions";
-import type { EditableDraft } from "./message-actions";
+import { DraftRewriteControls } from "./draft-rewrite-controls";
+import { generateMessageDraft, markMessageSent, rewriteMessageDraft } from "./message-actions";
+import type { DraftRewriteChoice, EditableDraft, GenerateDraftResult, ShownDraft } from "./message-actions";
+import { PastedProfileBox } from "./pasted-profile-box";
 
 function useCopyFeedback() {
   const [copied, setCopied] = useState<string | null>(null);
@@ -15,7 +17,7 @@ function useCopyFeedback() {
   return { copied, copy };
 }
 
-function DraftEditor({ draft, onChange }: { draft: EditableDraft; onChange: (draft: EditableDraft) => void }) {
+function DraftEditor({ draft, onChange }: { draft: ShownDraft; onChange: (draft: ShownDraft) => void }) {
   const { copied, copy } = useCopyFeedback();
 
   return (
@@ -40,19 +42,35 @@ function DraftEditor({ draft, onChange }: { draft: EditableDraft; onChange: (dra
   );
 }
 
-export function MessageDraftPanel({ contactId, initialDraft }: { contactId: number; initialDraft: EditableDraft | null }) {
-  const [draft, setDraft] = useState<EditableDraft | null>(initialDraft);
+export function MessageDraftPanel({
+  contactId,
+  initialDraft,
+  initialPastedProfile,
+}: {
+  contactId: number;
+  initialDraft: ShownDraft | null;
+  initialPastedProfile: string | null;
+}) {
+  const [draft, setDraft] = useState<ShownDraft | null>(initialDraft);
   const [failure, setFailure] = useState<string | null>(null);
   const [isGenerating, startGenerating] = useTransition();
   const [isSaving, startSaving] = useTransition();
 
-  function generate() {
+  function writeDraft(write: () => Promise<GenerateDraftResult>) {
     setFailure(null);
     startGenerating(async () => {
-      const result = await generateMessageDraft(contactId);
+      const result = await write();
       if (result.status === "ready") setDraft(result.draft);
       else setFailure(result.message);
     });
+  }
+
+  function generate() {
+    writeDraft(() => generateMessageDraft(contactId));
+  }
+
+  function rewrite(currentDraft: ShownDraft, choice: DraftRewriteChoice) {
+    writeDraft(() => rewriteMessageDraft(contactId, currentDraft, choice));
   }
 
   function markSent(finalMessage: EditableDraft) {
@@ -85,7 +103,20 @@ export function MessageDraftPanel({ contactId, initialDraft }: { contactId: numb
           {failure}
         </p>
       )}
+      {draft && (
+        <DraftRewriteControls
+          draft={draft}
+          disabled={isGenerating || isSaving}
+          onRewrite={(choice) => rewrite(draft, choice)}
+        />
+      )}
       {draft && <DraftEditor draft={draft} onChange={setDraft} />}
+      <PastedProfileBox
+        contactId={contactId}
+        initialText={initialPastedProfile}
+        disabled={isGenerating || isSaving}
+        onSaved={generate}
+      />
     </div>
   );
 }

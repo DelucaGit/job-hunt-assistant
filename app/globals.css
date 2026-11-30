@@ -319,3 +319,37 @@ a {
   color: var(--text);
   font: inherit;
 }
+
+.draft-rewrite {
+  display: grid;
+  gap: 8px;
+}
+
+.draft-instruction {
+  display: flex;
+  gap: 8px;
+}
+
+.draft-instruction input,
+.pasted-profile textarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.pasted-profile {
+  display: grid;
+  gap: 8px;
+}
+
+.pasted-profile summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

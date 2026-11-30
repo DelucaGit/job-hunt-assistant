@@ -81,9 +81,21 @@ function canWriteEmailTo(contact: Contact): boolean {
 }
 
 function EmailDraft({ contact }: { contact: Contact }) {
-  const draft = sharedAppCore().messageDraft(contact.id);
-  const initialDraft = draft && { subject: draft.subject, body: draft.body };
-  return <MessageDraftPanel contactId={contact.id} initialDraft={initialDraft} />;
+  const core = sharedAppCore();
+  const draft = core.messageDraft(contact.id);
+  const initialDraft = draft && {
+    subject: draft.subject,
+    body: draft.body,
+    channel: draft.channel,
+    language: draft.language,
+  };
+  return (
+    <MessageDraftPanel
+      contactId={contact.id}
+      initialDraft={initialDraft}
+      initialPastedProfile={core.pastedProfile(contact.id)}
+    />
+  );
 }
 
 export function ContactRow({ contact }: { contact: ContactWithJobAds }) {

@@ -41,6 +41,10 @@ There is at most one Daily Run per calendar day (local date). If today's Daily R
 
 A Contact with a known email address has a **Generate message** button. It asks the agent (Claude Code through the Claude Agent SDK, on your existing Claude Code login, no API key) to write an Email with a subject line from About Me, the Target Profile, the linked Job Ads and the Contact Research when there is any. The draft is in the Job Ad's language, otherwise Swedish. Edit it in the text box, copy it, send it yourself, and press **I've sent it**: the final text is saved as a Sent Message and the Contact becomes Contacted. If the agent fails, for example because the usage limit is reached, the app says to try again later. Make sure `ANTHROPIC_API_KEY` is not set, or the agent bills that API account instead.
 
+Under a draft, quick buttons (**Shorter**, **More casual**, **More formal**, **Mention the FC Växjö app**) and a free-text instruction rewrite the current text, including your edits. The **Channel** and **Language** buttons rewrite the draft for another Channel or language; Spanish and Arabic are only used when you pick them. **Generate again** always starts over from the rules. Paste the text of the Contact's LinkedIn profile into **Pasted Profile** and press **Save and regenerate** for a sharper draft; it also counts as the Contact's profile language. Saving an empty box removes it, and it is deleted together with the Contact.
+
+New drafts learn your voice from your recent Sent Messages: of the last 20, the five you edited most are passed as examples, and for heavily edited ones the agent also sees the draft you were given, so it learns what you changed.
+
 ## Schedule the Daily Run
 
 ```sh
