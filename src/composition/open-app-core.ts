@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { createJobHuntCore } from "@/core";
+import type { JobHuntCore, TargetProfile } from "@/core";
+import { SystemClock } from "@/adapters/clock/system-clock";
+import { PlatsbankenJobAdSource } from "@/adapters/platsbanken/platsbanken-job-ad-source";
+import { openDatabase } from "@/adapters/sqlite/database";
+import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
+
+export type AppCore = {
+  core: JobHuntCore;
+  close(): void;
+};
+
+function databasePath(): string {
+  return process.env.JOB_HUNT_DB ?? path.join(process.cwd(), "data", "job-hunt.db");
+}
+
+function readSeedTargetProfile(): TargetProfile {
+  const seedPath = path.join(process.cwd(), "seed", "target-profile.json");
+  return JSON.parse(readFileSync(seedPath, "utf8")) as TargetProfile;
+}
+
+export function openAppCore(): AppCore {
+  const database = openDatabase(databasePath());
+  const core = createJobHuntCore({
+    jobAdSources: [new PlatsbankenJobAdSource()],
+    clock: new SystemClock(),
+    storage: createSqliteStorage(database),
+    targetProfile: readSeedTargetProfile(),
+  });
+  return { core, close: () => database.close() };
+}

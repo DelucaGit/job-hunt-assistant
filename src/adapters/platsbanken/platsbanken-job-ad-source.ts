@@ -1,0 +1,73 @@
+import type { FoundJobAd, JobAdSource, TargetProfile } from "@/core";
+
+const searchUrl = "https://jobsearch.api.jobtechdev.se/search";
+const softwareDeveloperOccupationGroupId = "DJh5_yyF_hEM";
+const maximumAdsPerSearch = "100";
+
+type PlatsbankenAd = {
+  id: string;
+  webpage_url: string;
+  headline: string | null;
+  publication_date: string;
+  employer: { name: string | null } | null;
+  application_details: { url: string | null; email: string | null } | null;
+  workplace_address: { municipality: string | null; city: string | null } | null;
+};
+
+type PlatsbankenSearchResponse = {
+  hits: PlatsbankenAd[];
+};
+
+function searchesFor(targetProfile: TargetProfile): URLSearchParams[] {
+  const base = {
+    "occupation-group": softwareDeveloperOccupationGroupId,
+    limit: maximumAdsPerSearch,
+    sort: "pubdate-desc",
+  };
+  const locationSearches = targetProfile.locations.map(
+    (location) => new URLSearchParams({ ...base, municipality: location.platsbankenMunicipalityId }),
+  );
+  const remoteSearches = targetProfile.includeRemote ? [new URLSearchParams({ ...base, remote: "true" })] : [];
+  return [...locationSearches, ...remoteSearches];
+}
+
+async function search(parameters: URLSearchParams): Promise<PlatsbankenAd[]> {
+  const response = await fetch(`${searchUrl}?${parameters}`, { headers: { accept: "application/json" } });
+  if (!response.ok) {
+    throw new Error(`Platsbanken search failed with status ${response.status}`);
+  }
+  const body = (await response.json()) as PlatsbankenSearchResponse;
+  return body.hits;
+}
+
+function applyUrlOf(ad: PlatsbankenAd): string {
+  const details = ad.application_details;
+  if (details?.url) return details.url;
+  if (details?.email) return `mailto:${details.email}`;
+  return ad.webpage_url;
+}
+
+function toFoundJobAd(ad: PlatsbankenAd): FoundJobAd {
+  return {
+    source: "platsbanken",
+    sourceId: ad.id,
+    title: ad.headline ?? "Untitled Job Ad",
+    employerName: ad.employer?.name ?? "Unknown employer",
+    location: ad.workplace_address?.municipality ?? ad.workplace_address?.city ?? null,
+    adUrl: ad.webpage_url,
+    applyUrl: applyUrlOf(ad),
+    publishedAt: ad.publication_date,
+  };
+}
+
+export class PlatsbankenJobAdSource implements JobAdSource {
+  async findJobAds(targetProfile: TargetProfile): Promise<FoundJobAd[]> {
+    const adsById = new Map<string, PlatsbankenAd>();
+    for (const parameters of searchesFor(targetProfile)) {
+      for (const ad of await search(parameters)) {
+        adsById.set(ad.id, ad);
+      }
+    }
+    return [...adsById.values()].map(toFoundJobAd);
+  }
+}
