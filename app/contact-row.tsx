@@ -1,6 +1,6 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
-import { allowedStatusChanges } from "@/core";
-import type { Contact, ContactResearchFact, JobAd } from "@/core";
+import { draftChannelFor, statusChangesFor } from "@/core";
+import type { Contact, ContactResearchFact, FollowUpReason, JobAd } from "@/core";
 import { ContactActions } from "./contact-actions";
 import { MessageDraftPanel } from "./message-draft-panel";
 
@@ -76,14 +76,23 @@ function OpenProfileLink({ contact }: { contact: ContactWithJobAds }) {
   );
 }
 
-function canWriteEmailTo(contact: Contact): boolean {
-  return contact.email !== null && allowedStatusChanges(contact.status).includes("Contacted");
+const followUpSuggestions: Record<FollowUpReason, string> = {
+  "No reply": "No reply seven days after your last message. Time for a follow-up.",
+  "Connection request not accepted":
+    "Your connection request has not been accepted after fourteen days. Find an email address or dismiss.",
+};
+
+function FollowUpSuggestion({ reason }: { reason: FollowUpReason | null }) {
+  if (reason === null) return null;
+  return <p className="follow-up-suggestion">{followUpSuggestions[reason]}</p>;
 }
 
-function EmailDraft({ contact }: { contact: Contact }) {
+function ContactMessageDraft({ contact }: { contact: Contact }) {
+  const channel = draftChannelFor(contact);
+  if (channel === null) return null;
   const draft = sharedAppCore().messageDraft(contact.id);
-  const initialDraft = draft && { subject: draft.subject, body: draft.body };
-  return <MessageDraftPanel contactId={contact.id} initialDraft={initialDraft} />;
+  const initialDraft = draft && draft.channel === channel ? { subject: draft.subject, body: draft.body } : null;
+  return <MessageDraftPanel key={channel} contactId={contact.id} channel={channel} initialDraft={initialDraft} />;
 }
 
 export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
@@ -94,6 +103,7 @@ export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
           {contact.name} <span className="status">{contact.status}</span>
         </h2>
         <ContactDetails contact={contact} />
+        {contact.status === "Follow Up" && <FollowUpSuggestion reason={contact.followUpReason} />}
         {contact.jobAds.length > 0 && (
           <ul className="linked-ads">
             {contact.jobAds.map((ad) => (
@@ -107,9 +117,9 @@ export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
       <ContactActions
         contactId={contact.id}
         name={contact.name}
-        statusChanges={allowedStatusChanges(contact.status)}
+        statusChanges={statusChangesFor(contact)}
       />
-      {canWriteEmailTo(contact) && <EmailDraft contact={contact} />}
+      <ContactMessageDraft contact={contact} />
     </li>
   );
 }

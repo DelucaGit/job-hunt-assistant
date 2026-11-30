@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { connectionNoteMaximumLength, hasSubject } from "@/core/message-draft";
+import type { Channel } from "@/core/message-draft";
 import { generateMessageDraft, markMessageSent } from "./message-actions";
 import type { EditableDraft } from "./message-actions";
 
@@ -15,23 +17,47 @@ function useCopyFeedback() {
   return { copied, copy };
 }
 
-function DraftEditor({ draft, onChange }: { draft: EditableDraft; onChange: (draft: EditableDraft) => void }) {
+function LengthCounter({ channel, body }: { channel: Channel; body: string }) {
+  if (channel !== "Connection Note") return null;
+  const tooLong = body.length > connectionNoteMaximumLength;
+  return (
+    <p className={tooLong ? "draft-failure" : "meta"}>
+      {body.length} / {connectionNoteMaximumLength} characters
+    </p>
+  );
+}
+
+function DraftEditor({
+  channel,
+  draft,
+  onChange,
+}: {
+  channel: Channel;
+  draft: EditableDraft;
+  onChange: (draft: EditableDraft) => void;
+}) {
   const { copied, copy } = useCopyFeedback();
+  const withSubject = hasSubject(channel);
 
   return (
     <div className="draft-editor">
+      {withSubject && (
+        <label>
+          Subject
+          <input value={draft.subject} onChange={(event) => onChange({ ...draft, subject: event.target.value })} />
+        </label>
+      )}
       <label>
-        Subject
-        <input value={draft.subject} onChange={(event) => onChange({ ...draft, subject: event.target.value })} />
-      </label>
-      <label>
-        Message
+        {channel}
         <textarea rows={12} value={draft.body} onChange={(event) => onChange({ ...draft, body: event.target.value })} />
       </label>
+      <LengthCounter channel={channel} body={draft.body} />
       <div className="draft-buttons">
-        <button type="button" className="action-button" onClick={() => copy("subject", draft.subject)}>
-          {copied === "subject" ? "Subject copied" : "Copy subject"}
-        </button>
+        {withSubject && (
+          <button type="button" className="action-button" onClick={() => copy("subject", draft.subject)}>
+            {copied === "subject" ? "Subject copied" : "Copy subject"}
+          </button>
+        )}
         <button type="button" className="action-button" onClick={() => copy("message", draft.body)}>
           {copied === "message" ? "Message copied" : "Copy message"}
         </button>
@@ -40,7 +66,15 @@ function DraftEditor({ draft, onChange }: { draft: EditableDraft; onChange: (dra
   );
 }
 
-export function MessageDraftPanel({ contactId, initialDraft }: { contactId: number; initialDraft: EditableDraft | null }) {
+export function MessageDraftPanel({
+  contactId,
+  channel,
+  initialDraft,
+}: {
+  contactId: number;
+  channel: Channel;
+  initialDraft: EditableDraft | null;
+}) {
   const [draft, setDraft] = useState<EditableDraft | null>(initialDraft);
   const [failure, setFailure] = useState<string | null>(null);
   const [isGenerating, startGenerating] = useTransition();
@@ -67,7 +101,7 @@ export function MessageDraftPanel({ contactId, initialDraft }: { contactId: numb
     <div className="message-draft">
       <div className="draft-buttons">
         <button type="button" className="action-button" onClick={generate} disabled={isGenerating}>
-          {isGenerating ? "Writing…" : draft ? "Generate again" : "Generate message"}
+          {isGenerating ? "Writing…" : draft ? "Generate again" : `Generate ${channel}`}
         </button>
         {draft && (
           <button
@@ -85,7 +119,7 @@ export function MessageDraftPanel({ contactId, initialDraft }: { contactId: numb
           {failure}
         </p>
       )}
-      {draft && <DraftEditor draft={draft} onChange={setDraft} />}
+      {draft && <DraftEditor channel={channel} draft={draft} onChange={setDraft} />}
     </div>
   );
 }

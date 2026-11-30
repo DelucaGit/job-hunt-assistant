@@ -319,3 +319,9 @@ a {
   color: var(--text);
   font: inherit;
 }
+
+.follow-up-suggestion {
+  margin: 8px 0 0;
+  color: var(--accent);
+  font-size: 0.9rem;
+}

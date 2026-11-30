@@ -6,6 +6,7 @@ import { changeContactStatus, eraseContact } from "./actions";
 
 const buttonLabels: Record<StatusChange, string> = {
   Contacted: "Mark Contacted",
+  Accepted: "Accepted",
   Replied: "Mark Replied",
   Dismissed: "Dismiss",
 };
