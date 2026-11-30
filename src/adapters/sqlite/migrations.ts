@@ -58,6 +58,24 @@ const migrations: string[] = [
      source_url TEXT NOT NULL
    );
    CREATE INDEX contact_research_by_contact ON contact_research (contact_id);`,
+  `CREATE TABLE companies (
+     id INTEGER PRIMARY KEY,
+     company_key TEXT NOT NULL UNIQUE,
+     name TEXT NOT NULL,
+     location TEXT,
+     remote INTEGER NOT NULL DEFAULT 0,
+     origin TEXT NOT NULL CHECK (origin IN ('seed', 'job-ad', 'user')),
+     standing TEXT NOT NULL CHECK (standing IN ('target', 'removed', 'blocked')),
+     cold_contacts_searched_at TEXT
+   );
+   ALTER TABLE contacts ADD COLUMN company_name TEXT NOT NULL DEFAULT '';
+   UPDATE contacts SET company_name = coalesce(
+     (SELECT job_ads.employer_name FROM job_ads
+      JOIN contact_job_ads ON contact_job_ads.job_ad_id = job_ads.id
+      WHERE contact_job_ads.contact_id = contacts.id
+      ORDER BY job_ads.id LIMIT 1),
+     ''
+   );`,
 ];
 
 export function migrate(database: DatabaseSync): void {

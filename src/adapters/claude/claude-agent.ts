@@ -1,7 +1,19 @@
 import os from "node:os";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
-import type { Agent, ContactPerson, ContactProfile, ContactResearchFact, FoundContact, JobAd } from "@/core";
+import { coldContactRoles } from "@/core";
+import type {
+  Agent,
+  Company,
+  ContactPerson,
+  ContactProfile,
+  ContactResearchFact,
+  FoundColdContact,
+  FoundCompany,
+  FoundContact,
+  JobAd,
+  TargetProfile,
+} from "@/core";
 
 const webTools = ["WebSearch", "WebFetch"];
 
@@ -27,6 +39,20 @@ const FoundContactSchema = ContactProfileSchema.extend({
   title: z.string().nullable(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
+});
+
+const FoundColdContactsSchema = z.object({
+  contacts: z.array(FoundContactSchema.extend({ role: z.enum(coldContactRoles) })),
+});
+
+const FoundCompaniesSchema = z.object({
+  companies: z.array(
+    z.object({
+      name: z.string(),
+      location: z.string().nullable(),
+      remote: z.boolean(),
+    }),
+  ),
 });
 
 const publicLinkedInProfilePattern = /^https:\/\/(www\.|[a-z]{2}\.)?linkedin\.com\/in\/[^/?#\s]+\/?$/i;
@@ -86,6 +112,45 @@ Find their public LinkedIn profile link if one shows up in public search results
 ${researchInstructions}`;
 }
 
+function findTargetCompaniesPrompt(targetProfile: TargetProfile): string {
+  const locations = targetProfile.locations.map((location) => location.name).join(", ") || "Växjö";
+  return `List employers that have their own software developers working in or near ${locations}, Sweden.
+
+The developer is looking for these roles: ${targetProfile.roles.join("; ")}.
+Include product companies, consultancies and in-house IT departments where developers work on site in ${locations}.
+${targetProfile.includeRemote ? "You may also include a few companies elsewhere in Sweden that hire developers fully remote; mark them remote and give their real location." : "Do not include companies outside these locations."}
+Only list real companies you have seen on public web pages. Use each company's usual name. Return at most 30 companies.`;
+}
+
+function findColdContactsPrompt(company: Company): string {
+  return `Find people at this company whom a developer looking for a job could write to, even though there is no open Job Ad.
+
+Company: ${company.name}
+Location: ${company.location ?? "not given"}
+
+Look for real, named people who work there now, in this order of preference:
+1. developer manager: head of development, engineering manager, CTO or similar
+2. tech lead: tech lead, lead developer or architect
+3. it recruiter: a recruiter or talent acquisition person who hires developers
+4. developer: a software developer
+Return up to three people, each with the role category above that fits them best.
+Record their public LinkedIn profile link if one shows up in public search results, and their work email if it is published.
+${researchInstructions}`;
+}
+
+function toFoundColdContact(output: z.infer<typeof FoundColdContactsSchema>["contacts"][number]): FoundColdContact | null {
+  const name = output.name?.trim() ?? "";
+  if (name === "") return null;
+  return {
+    name,
+    title: output.title,
+    email: emailOrNull(output.email),
+    phone: output.phone,
+    role: output.role,
+    ...toContactProfile(output),
+  };
+}
+
 async function runAgent<Schema extends z.ZodType>(prompt: string, schema: Schema): Promise<z.infer<Schema>> {
   const conversation = query({
     prompt,
@@ -129,5 +194,15 @@ export class ClaudeAgent implements Agent {
 
   async researchContact(person: ContactPerson, jobAd: JobAd): Promise<ContactProfile> {
     return toContactProfile(await runAgent(researchContactPrompt(person, jobAd), ContactProfileSchema));
+  }
+
+  async findTargetCompanies(targetProfile: TargetProfile): Promise<FoundCompany[]> {
+    const output = await runAgent(findTargetCompaniesPrompt(targetProfile), FoundCompaniesSchema);
+    return output.companies;
+  }
+
+  async findColdContacts(company: Company): Promise<FoundColdContact[]> {
+    const output = await runAgent(findColdContactsPrompt(company), FoundColdContactsSchema);
+    return output.contacts.map(toFoundColdContact).filter((contact) => contact !== null);
   }
 }
