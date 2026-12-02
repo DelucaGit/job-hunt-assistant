@@ -7,7 +7,10 @@ import type { OrphanAd } from "./job-ad";
 import type { Storage } from "./ports";
 import type { Profiles } from "./profiles";
 
+export type StartTab = "Follow Up" | "Ad Contacts";
+
 export type Tabs = {
+  startTab(): StartTab;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
@@ -29,7 +32,20 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
     return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
   }
 
+  function followUp(): HistoryContact[] {
+    contacts.enterDueFollowUps();
+    const ranking = profiles.ranking();
+    return visibleContacts()
+      .filter((contact) => contact.status === "Follow Up")
+      .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
+      .sort((first, second) => first.statusChangedAt.localeCompare(second.statusChangedAt));
+  }
+
   return {
+    startTab() {
+      return followUp().length > 0 ? "Follow Up" : "Ad Contacts";
+    },
+
     orphanAds() {
       return withoutBlockedJobAds(storage.listOrphanAds(), companies.blockedFilter()).sort(
         profiles.ranking().compareJobAds,
@@ -59,14 +75,7 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
         );
     },
 
-    followUp() {
-      contacts.enterDueFollowUps();
-      const ranking = profiles.ranking();
-      return visibleContacts()
-        .filter((contact) => contact.status === "Follow Up")
-        .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
-        .sort((first, second) => first.statusChangedAt.localeCompare(second.statusChangedAt));
-    },
+    followUp,
 
     contactHistory() {
       contacts.enterDueFollowUps();
