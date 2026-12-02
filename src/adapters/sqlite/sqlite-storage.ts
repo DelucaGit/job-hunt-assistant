@@ -344,6 +344,7 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const updateContactSeenAt = database.prepare(
     "UPDATE contacts SET seen_at = :seenAt WHERE id = :contactId AND seen_at IS NULL",
   );
+  const clearContactSeenAt = database.prepare("UPDATE contacts SET seen_at = NULL WHERE id = :contactId");
   const selectContactsLastActiveBefore = database.prepare(
     `SELECT ${contactColumns} FROM contacts
      WHERE status IN (SELECT value FROM json_each(:statuses)) AND last_activity_at < :before`,
@@ -589,6 +590,10 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     markContactSeen(contactId: number, seenAt: string) {
       updateContactSeenAt.run({ contactId, seenAt });
+    },
+
+    markContactUnseen(contactId: number) {
+      clearContactSeenAt.run({ contactId });
     },
 
     listContactsLastActiveBefore(statuses: ContactStatus[], before: string) {
