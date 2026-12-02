@@ -1,9 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { InvalidEmailAddressError } from "@/core";
 import type { DailyRunStatus, StatusChange } from "@/core";
+import { contactTabPath, isContactTabSlug } from "./contact-tab/contact-tabs";
+import type { ContactTabSlug } from "./contact-tab/contact-tabs";
 import type { FailedResult } from "./failed-result";
 
 export type DailyRunState =
@@ -59,7 +62,12 @@ async function markAcceptedAndDraft(contactId: number): Promise<void> {
   }
 }
 
-export async function changeContactStatus(contactId: number, change: StatusChange): Promise<void> {
+export async function changeContactStatus(
+  tab: ContactTabSlug,
+  contactId: number,
+  change: StatusChange,
+): Promise<void> {
+  if (!isContactTabSlug(tab)) throw new Error(`Unknown contact tab: ${tab}`);
   const core = sharedAppCore();
   const commands: Record<StatusChange, (id: number) => unknown> = {
     Contacted: core.markContacted,
@@ -70,6 +78,7 @@ export async function changeContactStatus(contactId: number, change: StatusChang
   if (!Object.hasOwn(commands, change)) throw new Error(`Unknown status change: ${change}`);
   await commands[change](contactId);
   revalidatePath("/", "layout");
+  redirect(contactTabPath(tab));
 }
 
 export type SaveEmailResult = { status: "saved" } | FailedResult;
@@ -86,7 +95,9 @@ export async function saveContactEmail(contactId: number, email: string): Promis
   return { status: "saved" };
 }
 
-export async function eraseContact(contactId: number): Promise<void> {
+export async function eraseContact(tab: ContactTabSlug, contactId: number): Promise<void> {
+  if (!isContactTabSlug(tab)) throw new Error(`Unknown contact tab: ${tab}`);
   sharedAppCore().erase(contactId);
   revalidatePath("/", "layout");
+  redirect(contactTabPath(tab));
 }

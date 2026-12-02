@@ -1,11 +1,10 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { draftChannelFor, statusChangesFor } from "@/core";
 import type { Contact, ContactResearchFact, FollowUpReason, JobAd } from "@/core";
-import { ContactActions } from "./contact-actions";
-import { EmailAddressForm } from "./email-address-form";
-import { MessageDraftPanel } from "./message-draft-panel";
-
-type ContactWithJobAds = Contact & { jobAds?: JobAd[] };
+import { ContactActions } from "../contact-actions";
+import { EmailAddressForm } from "../email-address-form";
+import { MessageDraftPanel } from "../message-draft-panel";
+import type { ContactTabSlug, ContactWithJobAds } from "./contact-tabs";
 
 function LinkedJobAd({ ad }: { ad: JobAd }) {
   return (
@@ -92,7 +91,7 @@ function FollowUpSuggestion({ reason }: { reason: FollowUpReason | null }) {
   );
 }
 
-function ContactMessageDraft({ contact }: { contact: Contact }) {
+function ContactMessageDraft({ contact, tab }: { contact: Contact; tab: ContactTabSlug }) {
   const channel = draftChannelFor(contact);
   if (channel === null) return null;
   const core = sharedAppCore();
@@ -106,6 +105,7 @@ function ContactMessageDraft({ contact }: { contact: Contact }) {
   return (
     <MessageDraftPanel
       key={channel}
+      tab={tab}
       contactId={contact.id}
       channel={channel}
       initialDraft={initialDraft}
@@ -114,11 +114,11 @@ function ContactMessageDraft({ contact }: { contact: Contact }) {
   );
 }
 
-export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
+export function ContactDetail({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTabSlug }) {
   return (
-    <li className="item">
+    <article className="item contact-detail" aria-labelledby={`contact-${contact.id}-name`}>
       <div>
-        <h2>
+        <h2 id={`contact-${contact.id}-name`}>
           {contact.name} <span className="status">{contact.status}</span>
         </h2>
         <ContactDetails contact={contact} />
@@ -135,11 +135,12 @@ export function ContactRow({ contact }: { contact: ContactWithJobAds }) {
         {contact.email === null && <EmailAddressForm contactId={contact.id} />}
       </div>
       <ContactActions
+        tab={tab}
         contactId={contact.id}
         name={contact.name}
         statusChanges={statusChangesFor(contact)}
       />
-      <ContactMessageDraft contact={contact} />
-    </li>
+      <ContactMessageDraft contact={contact} tab={tab} />
+    </article>
   );
 }
