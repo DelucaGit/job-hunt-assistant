@@ -1,24 +1,13 @@
-:root {
-  --background: #f7f7f5;
-  --surface: #ffffff;
-  --text: #1c1c1a;
-  --muted: #6b6b66;
-  --border: #e2e2dd;
-  --accent: #2f5bd3;
-  --danger: #b3261e;
-  color-scheme: light dark;
-}
+@import "./tokens.css";
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #161615;
-    --surface: #1f1f1d;
-    --text: #ededea;
-    --muted: #a0a09a;
-    --border: #33332f;
-    --accent: #8aa8ff;
-    --danger: #ff8a80;
-  }
+:root {
+  --background: var(--color-bg-primary);
+  --surface: var(--color-bg-secondary);
+  --text: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --border: var(--color-border-primary);
+  --accent: var(--color-accent-primary);
+  --danger: var(--color-status-error);
 }
 
 * {
@@ -31,8 +20,8 @@ body {
   padding: 24px 16px;
   background: var(--background);
   color: var(--text);
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-family-body);
+  line-height: var(--line-height-normal);
 }
 
 h1 {
