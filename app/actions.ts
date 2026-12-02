@@ -15,7 +15,12 @@ export type DailyRunState =
   | FinishedDailyRunState
   | FailedResult;
 
-export type FinishedDailyRunState = { status: "finished"; finishedAt: string; jobAdsFound: number };
+export type FinishedDailyRunState = {
+  status: "finished";
+  finishedAt: string;
+  jobAdsFound: number;
+  contactsAdded: number;
+};
 
 const dailyRunFailed = "Today's run failed.";
 
@@ -28,7 +33,12 @@ function toDailyRunState(status: DailyRunStatus): DailyRunState {
     case "failed":
       return { status: "failed", message: dailyRunFailed };
     case "finished":
-      return { status: "finished", finishedAt: status.finishedAt, jobAdsFound: status.jobAdsFound };
+      return {
+        status: "finished",
+        finishedAt: status.finishedAt,
+        jobAdsFound: status.jobAdsFound,
+        contactsAdded: status.contactsAdded,
+      };
   }
 }
 
