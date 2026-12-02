@@ -9,9 +9,9 @@ import type { DailyRunState, FinishedDailyRunState } from "./actions";
 const initialState: DailyRunState = { status: "idle" };
 const pollIntervalMilliseconds = 3000;
 
-function useBackgroundDailyRun(): DailyRunState {
+function useBackgroundDailyRun(stateAtRender: DailyRunState): DailyRunState {
   const router = useRouter();
-  const [state, setState] = useState<DailyRunState>(initialState);
+  const [state, setState] = useState<DailyRunState>(stateAtRender);
 
   useEffect(() => {
     startDailyRunIfDue().then(setState);
@@ -111,8 +111,8 @@ function RunButtonIcon({ state }: { state: DailyRunState }) {
   return <Icon className="daily-run-button-icon" size={16} aria-hidden="true" />;
 }
 
-export function DailyRunCard() {
-  const backgroundState = useBackgroundDailyRun();
+export function DailyRunCard({ stateAtRender }: { stateAtRender: DailyRunState }) {
+  const backgroundState = useBackgroundDailyRun(stateAtRender);
   const [manualState, runNow, isRunningNow] = useActionState(runDailyNow, initialState);
   const isSearching = isRunningNow || backgroundState.status === "searching";
   const settledState = manualState.status === "idle" ? backgroundState : manualState;

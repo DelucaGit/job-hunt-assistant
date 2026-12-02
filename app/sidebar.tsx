@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Building2, type LucideIcon, Target, UserRound } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { CountedTabName, TabCount, TabCounts, TabName } from "@/core";
+import { currentDailyRunState } from "./actions";
 import { DailyRunCard } from "./daily-run-card";
 import { type MenuDestination, MobileMenu } from "./mobile-menu";
 import { SidebarLink } from "./sidebar-link";
@@ -91,6 +92,7 @@ export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
   await connection();
   const core = sharedAppCore();
   const counts = core.tabCounts();
+  const dailyRunState = await currentDailyRunState();
   const workTabs = workTabsWith(counts);
   const archiveTabs = archiveTabsWith(counts);
 
@@ -114,7 +116,7 @@ export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
         </SidebarGroup>
       </nav>
       <div className="sidebar-footer">
-        <DailyRunCard />
+        <DailyRunCard stateAtRender={dailyRunState} />
       </div>
     </MobileMenu>
   );
