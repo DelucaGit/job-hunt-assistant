@@ -1,5 +1,16 @@
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import {
+  BriefcaseBusiness,
+  Building2,
+  FileQuestionMark,
+  History,
+  type LucideIcon,
+  MessageSquareReply,
+  Snowflake,
+  Target,
+  UserRound,
+} from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { TabCounts } from "@/core";
 import { DailyRunCard } from "./daily-run-card";
@@ -7,23 +18,23 @@ import { SidebarLink } from "./sidebar-link";
 import type { ThemeChoice } from "./theme";
 import { ThemeControl } from "./theme-control";
 
-type SidebarDestination = { href: string; label: string; count?: number };
+type SidebarDestination = { href: string; label: string; icon: LucideIcon; count?: number };
 
 function workTabsWith(counts: TabCounts): SidebarDestination[] {
   return [
-    { href: "/follow-up", label: "Follow Up", count: counts.followUp },
-    { href: "/ad-contacts", label: "Ad Contacts", count: counts.adContacts },
-    { href: "/cold-contacts", label: "Cold Contacts", count: counts.coldContacts },
-    { href: "/orphan-ads", label: "Orphan Ads", count: counts.orphanAds },
+    { href: "/follow-up", label: "Follow Up", icon: MessageSquareReply, count: counts.followUp },
+    { href: "/ad-contacts", label: "Ad Contacts", icon: BriefcaseBusiness, count: counts.adContacts },
+    { href: "/cold-contacts", label: "Cold Contacts", icon: Snowflake, count: counts.coldContacts },
+    { href: "/orphan-ads", label: "Orphan Ads", icon: FileQuestionMark, count: counts.orphanAds },
   ];
 }
 
-const archiveTabs: SidebarDestination[] = [{ href: "/history", label: "History" }];
+const archiveTabs: SidebarDestination[] = [{ href: "/history", label: "History", icon: History }];
 
 const settingsLinks: SidebarDestination[] = [
-  { href: "/target-companies", label: "Target Companies" },
-  { href: "/settings/target-profile", label: "Target Profile" },
-  { href: "/settings/about-me", label: "About Me" },
+  { href: "/target-companies", label: "Target Companies", icon: Building2 },
+  { href: "/settings/target-profile", label: "Target Profile", icon: Target },
+  { href: "/settings/about-me", label: "About Me", icon: UserRound },
 ];
 
 function SidebarGroup({
@@ -57,6 +68,7 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
           <SidebarLink
             href={destination.href}
             label={destination.label}
+            icon={<destination.icon className="sidebar-link-icon" size={16} aria-hidden="true" />}
             trailing={destination.count === undefined ? undefined : <TabCount count={destination.count} />}
           />
         </li>
@@ -71,7 +83,12 @@ export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
 
   return (
     <aside className="sidebar">
-      <p className="sidebar-brand">Job Hunt Assistant</p>
+      <p className="sidebar-brand">
+        <span className="sidebar-brand-mark" aria-hidden="true">
+          JH
+        </span>
+        <span className="sidebar-brand-name">Job Hunt Assistant</span>
+      </p>
       <nav className="sidebar-nav" aria-label="Main">
         <SidebarGroup heading="Work" headingId="sidebar-work">
           <DestinationList destinations={workTabs} />
