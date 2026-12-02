@@ -14,6 +14,7 @@ import {
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { NewCounts, TabCounts } from "@/core";
 import { DailyRunCard } from "./daily-run-card";
+import { type MenuDestination, MobileMenu } from "./mobile-menu";
 import { SidebarLink } from "./sidebar-link";
 import type { ThemeChoice } from "./theme";
 import { ThemeControl } from "./theme-control";
@@ -54,6 +55,10 @@ const settingsLinks: SidebarDestination[] = [
   { href: "/settings/target-profile", label: "Target Profile", icon: Target },
   { href: "/settings/about-me", label: "About Me", icon: UserRound },
 ];
+
+function menuDestinationsOf(destinations: SidebarDestination[]): MenuDestination[] {
+  return destinations.map(({ href, label }) => ({ href, label }));
+}
 
 function SidebarGroup({
   heading,
@@ -110,7 +115,7 @@ export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
   const workTabs = workTabsWith(core.tabCounts(), core.newCounts());
 
   return (
-    <aside className="sidebar">
+    <MobileMenu destinations={menuDestinationsOf([...workTabs, ...archiveTabs, ...settingsLinks])}>
       <p className="sidebar-brand">
         <span className="sidebar-brand-mark" aria-hidden="true">
           JH
@@ -131,6 +136,6 @@ export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
       <div className="sidebar-footer">
         <DailyRunCard />
       </div>
-    </aside>
+    </MobileMenu>
   );
 }
