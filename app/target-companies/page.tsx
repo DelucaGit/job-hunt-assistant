@@ -1,6 +1,8 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { BlockedCompany, Company, TargetCompany } from "@/core";
 import { addTargetCompany, blockCompany, blockCompanyByName, removeTargetCompany, unblockCompany } from "./actions";
+import { CompanyFilter } from "./company-filter";
+import { companiesMatching, companyFilterParameter, normalizedCompanyFilter } from "./company-name-filter";
 
 export const dynamic = "force-dynamic";
 
@@ -89,10 +91,21 @@ function BlockCompanyForm() {
   );
 }
 
-export default function TargetCompaniesPage() {
+type TargetCompaniesPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function NoMatches({ filter }: { filter: string }) {
+  return <p className="empty">No companies match “{filter}”.</p>;
+}
+
+export default async function TargetCompaniesPage({ searchParams }: TargetCompaniesPageProps) {
+  const filter = normalizedCompanyFilter((await searchParams)[companyFilterParameter]);
   const core = sharedAppCore();
-  const targetCompanies = core.targetCompanies();
-  const blockedCompanies = core.blockedCompanies();
+  const allTargetCompanies = core.targetCompanies();
+  const targetCompanies = companiesMatching(allTargetCompanies, filter);
+  const allBlockedCompanies = core.blockedCompanies();
+  const blockedCompanies = companiesMatching(allBlockedCompanies, filter);
 
   return (
     <section className="companies">
@@ -101,8 +114,11 @@ export default function TargetCompaniesPage() {
         Cold Contacts are only looked for here. Växjö companies come first, then remote, then the rest of Sweden.
       </p>
       <AddTargetCompanyForm />
-      {targetCompanies.length === 0 ? (
+      <CompanyFilter initialFilter={filter} />
+      {allTargetCompanies.length === 0 ? (
         <p className="empty">No Target Companies yet. The first Daily Run finds employers in Växjö.</p>
+      ) : targetCompanies.length === 0 ? (
+        <NoMatches filter={filter} />
       ) : (
         <ul className="list">
           {targetCompanies.map((company) => (
@@ -114,6 +130,7 @@ export default function TargetCompaniesPage() {
       <h2>Blocked Companies</h2>
       <p className="meta">Job Ads and Contacts from a Blocked Company never appear in any tab.</p>
       <BlockCompanyForm />
+      {allBlockedCompanies.length > 0 && blockedCompanies.length === 0 && <NoMatches filter={filter} />}
       {blockedCompanies.length > 0 && (
         <ul className="list">
           {blockedCompanies.map((company) => (
