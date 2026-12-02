@@ -139,9 +139,31 @@ function FollowUpSuggestion({ reason }: { reason: FollowUpReason | null }) {
   );
 }
 
-function ContactMessageDraft({ contact, tab }: { contact: Contact; tab: ContactTabSlug }) {
+function AboutThisPerson({ contact }: { contact: ContactWithJobAds }) {
+  const jobAds = contact.jobAds ?? [];
+  const needsEmailAddress = contact.email === null;
+  if (jobAds.length === 0 && contact.research.length === 0 && !needsEmailAddress) return null;
+  const headingId = `contact-${contact.id}-about`;
+  return (
+    <section className="about-this-person" aria-labelledby={headingId}>
+      <h3 id={headingId}>About this person</h3>
+      {jobAds.length > 0 && (
+        <ul className="linked-ads">
+          {jobAds.map((ad) => (
+            <LinkedJobAd key={ad.id} ad={ad} />
+          ))}
+        </ul>
+      )}
+      <ContactResearchList research={contact.research} />
+      {needsEmailAddress && <EmailAddressForm contactId={contact.id} />}
+    </section>
+  );
+}
+
+function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTabSlug }) {
+  const aboutThisPerson = <AboutThisPerson contact={contact} />;
   const channel = draftChannelFor(contact);
-  if (channel === null) return null;
+  if (channel === null) return aboutThisPerson;
   const core = sharedAppCore();
   const draft = core.messageDraft(contact.id);
   const initialDraft = draft && {
@@ -158,6 +180,7 @@ function ContactMessageDraft({ contact, tab }: { contact: Contact; tab: ContactT
       channel={channel}
       initialDraft={initialDraft}
       initialPastedProfile={core.pastedProfile(contact.id)}
+      contextSections={aboutThisPerson}
     />
   );
 }
@@ -168,17 +191,8 @@ export function ContactDetail({ contact, tab }: { contact: ContactWithJobAds; ta
       <ContactDetailHeader contact={contact} tab={tab} />
       <div className="contact-detail-body">
         {contact.status === "Follow Up" && <FollowUpSuggestion reason={contact.followUpReason} />}
-        {contact.jobAds && contact.jobAds.length > 0 && (
-          <ul className="linked-ads">
-            {contact.jobAds.map((ad) => (
-              <LinkedJobAd key={ad.id} ad={ad} />
-            ))}
-          </ul>
-        )}
-        <ContactResearchList research={contact.research} />
-        {contact.email === null && <EmailAddressForm contactId={contact.id} />}
+        <ContactMessage contact={contact} tab={tab} />
       </div>
-      <ContactMessageDraft contact={contact} tab={tab} />
     </article>
   );
 }

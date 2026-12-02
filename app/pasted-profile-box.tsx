@@ -28,7 +28,7 @@ export function PastedProfileBox({
   }
 
   return (
-    <details className="pasted-profile" open={initialText !== null}>
+    <details className="pasted-profile">
       <summary>Pasted Profile{initialText !== null && " (saved)"}</summary>
       <textarea
         rows={6}

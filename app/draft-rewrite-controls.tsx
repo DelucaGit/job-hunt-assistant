@@ -75,7 +75,7 @@ export function DraftRewriteControls({
 }) {
   return (
     <div className="draft-rewrite">
-      <div className="draft-buttons" role="group" aria-label="Quick rewrites">
+      <div className="draft-buttons draft-quick-rewrites" role="group" aria-label="Quick rewrites">
         {quickInstructions.map((instruction) => (
           <button
             key={instruction}
@@ -89,20 +89,22 @@ export function DraftRewriteControls({
         ))}
       </div>
       <FreeTextInstruction disabled={disabled} onRewrite={(instruction) => onRewrite({ instruction })} />
-      <ChoiceButtons
-        label="Channel"
-        options={channels}
-        current={draft.channel}
-        disabled={disabled}
-        onChoose={(channel) => onRewrite({ channel })}
-      />
-      <ChoiceButtons
-        label="Language"
-        options={messageLanguages}
-        current={draft.language}
-        disabled={disabled}
-        onChoose={(language) => onRewrite({ language })}
-      />
+      <div className="draft-choices">
+        <ChoiceButtons
+          label="Channel"
+          options={channels}
+          current={draft.channel}
+          disabled={disabled}
+          onChoose={(channel) => onRewrite({ channel })}
+        />
+        <ChoiceButtons
+          label="Language"
+          options={messageLanguages}
+          current={draft.language}
+          disabled={disabled}
+          onChoose={(language) => onRewrite({ language })}
+        />
+      </div>
     </div>
   );
 }

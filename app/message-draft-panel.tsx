@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import type { ReactNode } from "react";
 import { connectionNoteMaximumLength, hasSubject } from "@/core";
 import type { Channel } from "@/core";
 import { DraftRewriteControls } from "./draft-rewrite-controls";
@@ -8,6 +9,7 @@ import { generateMessageDraft, markMessageSent, rewriteMessageDraft } from "./me
 import type { DraftRewriteChoice, EditableDraft, GenerateDraftResult, ShownDraft } from "./message-actions";
 import type { ContactTabSlug } from "./contact-tab/contact-tabs";
 import { PastedProfileBox } from "./pasted-profile-box";
+import { StableLabelButton } from "./stable-label-button";
 
 function useCopyFeedback() {
   const [copied, setCopied] = useState<string | null>(null);
@@ -30,34 +32,63 @@ function LengthCounter({ channel, body }: { channel: Channel; body: string }) {
   );
 }
 
-function DraftEditor({ draft, onChange }: { draft: ShownDraft; onChange: (draft: ShownDraft) => void }) {
+function CopyButtons({ draft }: { draft: ShownDraft }) {
   const { copied, copy } = useCopyFeedback();
-  const withSubject = hasSubject(draft.channel);
-
   return (
-    <div className="draft-editor">
-      {withSubject && (
+    <>
+      {hasSubject(draft.channel) && (
+        <button type="button" className="action-button" onClick={() => copy("subject", draft.subject)}>
+          {copied === "subject" ? "Subject copied" : "Copy subject"}
+        </button>
+      )}
+      <button type="button" className="action-button" onClick={() => copy("message", draft.body)}>
+        {copied === "message" ? "Message copied" : "Copy message"}
+      </button>
+    </>
+  );
+}
+
+function DraftEditor({
+  draft,
+  isWriting,
+  onChange,
+}: {
+  draft: ShownDraft;
+  isWriting: boolean;
+  onChange: (draft: ShownDraft) => void;
+}) {
+  return (
+    <div className="draft-editor" aria-busy={isWriting}>
+      {hasSubject(draft.channel) && (
         <label>
           Subject
-          <input value={draft.subject} onChange={(event) => onChange({ ...draft, subject: event.target.value })} />
+          <input
+            value={draft.subject}
+            readOnly={isWriting}
+            onChange={(event) => onChange({ ...draft, subject: event.target.value })}
+          />
         </label>
       )}
       <label>
         {draft.channel}
-        <textarea rows={12} value={draft.body} onChange={(event) => onChange({ ...draft, body: event.target.value })} />
+        <textarea
+          className="draft-body"
+          rows={14}
+          value={draft.body}
+          readOnly={isWriting}
+          onChange={(event) => onChange({ ...draft, body: event.target.value })}
+        />
       </label>
       <LengthCounter channel={draft.channel} body={draft.body} />
-      <div className="draft-buttons">
-        {withSubject && (
-          <button type="button" className="action-button" onClick={() => copy("subject", draft.subject)}>
-            {copied === "subject" ? "Subject copied" : "Copy subject"}
-          </button>
-        )}
-        <button type="button" className="action-button" onClick={() => copy("message", draft.body)}>
-          {copied === "message" ? "Message copied" : "Copy message"}
-        </button>
-      </div>
     </div>
+  );
+}
+
+function EmptyDraft({ channel, isWriting }: { channel: Channel; isWriting: boolean }) {
+  return (
+    <p className="draft-body draft-empty" aria-busy={isWriting}>
+      {isWriting ? `Writing your ${channel}…` : `Press Generate to write a ${channel}.`}
+    </p>
   );
 }
 
@@ -71,12 +102,14 @@ export function MessageDraftPanel({
   channel,
   initialDraft,
   initialPastedProfile,
+  contextSections,
 }: {
   tab: ContactTabSlug;
   contactId: number;
   channel: Channel;
   initialDraft: ShownDraft | null;
   initialPastedProfile: string | null;
+  contextSections: ReactNode;
 }) {
   const [draft, setDraft] = useState<ShownDraft | null>(initialDraft);
   const [failure, setFailure] = useState<string | null>(null);
@@ -109,41 +142,55 @@ export function MessageDraftPanel({
   }
 
   return (
-    <div className="message-draft">
-      <div className="draft-buttons">
-        <button type="button" className="action-button" onClick={generate} disabled={isGenerating}>
-          {isGenerating ? "Writing…" : draft ? "Generate again" : `Generate ${channel}`}
-        </button>
-        {draft && (
-          <button
-            type="button"
-            className="action-button action-button-primary"
-            onClick={() => markSent(sentMessageOf(draft))}
-            disabled={isSaving || isGenerating}
-          >
-            {isSaving ? "Saving…" : "I've sent it"}
-          </button>
+    <>
+      <section className="message-draft" aria-label="Message">
+        <div className="message-toolbar">
+          <StableLabelButton
+            label={draft ? "Generate again" : `Generate ${channel}`}
+            busyLabel="Writing…"
+            busy={isGenerating}
+            onClick={generate}
+            disabled={isGenerating || isSaving}
+          />
+          {draft && (
+            <div className="message-send-actions">
+              <CopyButtons draft={draft} />
+              <StableLabelButton
+                className="action-button action-button-primary"
+                label="I've sent it"
+                busyLabel="Saving…"
+                busy={isSaving}
+                onClick={() => markSent(sentMessageOf(draft))}
+                disabled={isSaving || isGenerating}
+              />
+            </div>
+          )}
+        </div>
+        {failure && (
+          <p role="alert" className="draft-failure">
+            {failure}
+          </p>
         )}
-      </div>
-      {failure && (
-        <p role="alert" className="draft-failure">
-          {failure}
-        </p>
-      )}
-      {draft && (
-        <DraftRewriteControls
-          draft={draft}
-          disabled={isGenerating || isSaving}
-          onRewrite={(choice) => rewrite(draft, choice)}
-        />
-      )}
-      {draft && <DraftEditor draft={draft} onChange={setDraft} />}
+        {draft ? (
+          <DraftEditor draft={draft} isWriting={isGenerating} onChange={setDraft} />
+        ) : (
+          <EmptyDraft channel={channel} isWriting={isGenerating} />
+        )}
+        {draft && (
+          <DraftRewriteControls
+            draft={draft}
+            disabled={isGenerating || isSaving}
+            onRewrite={(choice) => rewrite(draft, choice)}
+          />
+        )}
+      </section>
+      {contextSections}
       <PastedProfileBox
         contactId={contactId}
         initialText={initialPastedProfile}
         disabled={isGenerating || isSaving}
         onSaved={generate}
       />
-    </div>
+    </>
   );
 }
