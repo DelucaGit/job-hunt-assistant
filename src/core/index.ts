@@ -53,7 +53,7 @@ export type {
   SentMessage,
   WrittenMessage,
 } from "./message-draft";
-export type { TabCounts } from "./tabs";
+export type { NewCounts, TabCounts } from "./tabs";
 export type { VoiceExample } from "./voice";
 export type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 export {

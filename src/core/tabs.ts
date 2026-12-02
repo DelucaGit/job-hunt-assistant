@@ -16,9 +16,14 @@ export type TabCounts = {
   orphanAds: number;
 };
 
+export type NewCounts = {
+  orphanAds: number;
+};
+
 export type Tabs = {
   startTab(): StartTab;
   tabCounts(): TabCounts;
+  newCounts(): NewCounts;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
@@ -32,6 +37,10 @@ export type TabsDependencies = {
   profiles: Profiles;
   contacts: ContactTracking;
 };
+
+function countNew(items: { isNew: boolean }[]): number {
+  return items.filter((item) => item.isNew).length;
+}
 
 export function createTabs(dependencies: TabsDependencies): Tabs {
   const { storage, companies, profiles, contacts } = dependencies;
@@ -51,6 +60,12 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
         adContacts: tabs.adContacts().length,
         coldContacts: tabs.coldContacts().length,
         orphanAds: tabs.orphanAds().length,
+      };
+    },
+
+    newCounts() {
+      return {
+        orphanAds: countNew(tabs.orphanAds()),
       };
     },
 

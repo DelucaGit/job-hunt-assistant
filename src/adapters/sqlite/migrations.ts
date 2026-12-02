@@ -131,6 +131,8 @@ const migrations: string[] = [
    END
    WHERE status = 'Follow Up';`,
   `CREATE INDEX contacts_by_status_and_status_change ON contacts (status, status_changed_at);`,
+  `ALTER TABLE job_ads ADD COLUMN seen_at TEXT;
+   UPDATE job_ads SET seen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`,
 ];
 
 export function migrate(database: DatabaseSync): void {
