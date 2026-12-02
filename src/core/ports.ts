@@ -60,6 +60,7 @@ export interface Storage {
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   recordContactActivity(contactId: number, activeAt: string): void;
   markContactSeen(contactId: number, seenAt: string): void;
+  markContactUnseen(contactId: number): void;
   listContactsLastActiveBefore(statuses: ContactStatus[], before: string): HistoryContact[];
   listContactsStatusChangedBefore(statuses: ContactStatus[], before: string): HistoryContact[];
   deleteContactResearchAndPastedProfile(contactId: number): void;

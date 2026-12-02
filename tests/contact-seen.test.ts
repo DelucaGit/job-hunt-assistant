@@ -48,3 +48,18 @@ test("the new counts of the contact tabs fall as Contacts are seen", async () =>
 
   expect(core.newCounts()).toMatchObject({ followUp: 0, adContacts: 1, coldContacts: 0 });
 });
+
+test("a seen Contact that becomes due for Follow Up is new again in the Follow Up tab", async () => {
+  const { core, clock, jobAdSource } = createTestCore();
+  jobAdSource.publish(aFoundJobAd({ sourceId: "1", employerName: "Example AB", contactPersons: [anna] }));
+  await core.runDaily();
+  const annaId = idOf(core.adContacts(), "Anna Andersson");
+  core.markContactSeen(annaId);
+  const draft = await core.generateMessageDraft(annaId);
+  core.markSent(annaId, { subject: draft.subject, body: draft.body });
+
+  clock.advanceDays(7);
+
+  expect(core.followUp().map((contact) => [contact.name, contact.isNew])).toEqual([["Anna Andersson", true]]);
+  expect(core.newCounts()).toMatchObject({ followUp: 1 });
+});
