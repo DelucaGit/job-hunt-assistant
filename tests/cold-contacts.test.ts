@@ -28,6 +28,16 @@ test("Ad Contacts fill the daily limit before Cold Contacts at Target Companies"
   expect(core.coldContacts()).toHaveLength(2);
 });
 
+test("a Cold Contact has no Job Ads", async () => {
+  const { core, agent } = createTestCore();
+  agent.findColdContactAtEveryCompany();
+  agent.listEmployers(...employersInVaxjo(1));
+
+  await core.runDaily();
+
+  expect(core.coldContacts().map((contact) => contact.jobAds)).toEqual([[]]);
+});
+
 test("a Dismissed Cold Contact found again at the same Target Company does not reappear", async () => {
   const { core, agent, clock } = createTestCore();
   agent.findColdContactAtEveryCompany();

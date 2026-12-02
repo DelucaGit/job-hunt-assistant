@@ -2,7 +2,7 @@ import type { Contact, ContactStatus, ContactTabName, JobAd, JobHuntCore } from 
 import { tabs } from "../tabs";
 import type { TabSlug } from "../tabs";
 
-export type ContactWithJobAds = Contact & { jobAds?: JobAd[]; daysSinceStatusChange?: number };
+export type ContactWithJobAds = Contact & { jobAds: JobAd[]; daysSinceStatusChange?: number };
 
 export type ContactTabSlug = TabSlug<ContactTabName>;
 

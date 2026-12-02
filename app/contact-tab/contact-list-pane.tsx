@@ -10,7 +10,7 @@ import { contactDetailPath, contactTabPath } from "./contact-tabs";
 import type { ContactTab, ContactWithJobAds } from "./contact-tabs";
 
 function bestJobAdTitleOf(contact: ContactWithJobAds): string | null {
-  return contact.jobAds?.[0]?.title ?? null;
+  return contact.jobAds[0]?.title ?? null;
 }
 
 function ChannelIcon({ label, children }: { label: string; children: ReactNode }) {

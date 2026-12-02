@@ -52,7 +52,9 @@ export type Contact = FoundContact & {
 
 export type ContactStatusRecord = Pick<Contact, "status" | "statusChangedAt" | "acceptedAt" | "followUpReason">;
 
-export type ColdContact = Contact;
+export type ColdContact = Contact & {
+  jobAds: JobAd[];
+};
 
 export type AdContact = Contact & {
   jobAds: JobAd[];

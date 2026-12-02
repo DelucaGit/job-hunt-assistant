@@ -140,7 +140,7 @@ function FollowUpSuggestion({ reason }: { reason: FollowUpReason | null }) {
 }
 
 function AboutThisPerson({ contact }: { contact: ContactWithJobAds }) {
-  const jobAds = contact.jobAds ?? [];
+  const { jobAds } = contact;
   const needsEmailAddress = contact.email === null;
   if (jobAds.length === 0 && contact.research.length === 0 && !needsEmailAddress) return null;
   const headingId = `contact-${contact.id}-about`;

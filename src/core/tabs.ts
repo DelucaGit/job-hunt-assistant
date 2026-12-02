@@ -71,7 +71,6 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
     const ranking = profiles.ranking();
     return visibleContacts()
       .filter((contact) => contact.jobAds.length === 0 && contact.status === "New")
-      .map(({ jobAds: _noJobAds, ...contact }) => contact)
       .sort((first, second) =>
         ranking.compareCompanies(companies.whereaboutsOf(first.companyName), companies.whereaboutsOf(second.companyName)),
       );
