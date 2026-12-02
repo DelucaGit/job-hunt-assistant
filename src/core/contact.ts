@@ -47,11 +47,14 @@ export type Contact = FoundContact & {
   acceptedAt: string | null;
   followUpReason: FollowUpReason | null;
   latestSentChannel: Channel | null;
+  isUnseen: boolean;
 };
 
 export type ContactStatusRecord = Pick<Contact, "status" | "statusChangedAt" | "acceptedAt" | "followUpReason">;
 
-export type ColdContact = Contact;
+export type ColdContact = Contact & {
+  jobAds: JobAd[];
+};
 
 export type AdContact = Contact & {
   jobAds: JobAd[];
@@ -59,6 +62,10 @@ export type AdContact = Contact & {
 
 export type HistoryContact = Contact & {
   jobAds: JobAd[];
+};
+
+export type TimedContact = HistoryContact & {
+  daysSinceStatusChange: number;
 };
 
 export function preferredColdContactsFirst(first: FoundColdContact, second: FoundColdContact): number {

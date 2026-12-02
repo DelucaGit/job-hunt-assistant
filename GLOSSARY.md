@@ -30,6 +30,10 @@ _Avoid_: Cold lead, prospect
 A Job Ad for which no Contact has been found.
 _Avoid_: Unmatched ad, ad without contact
 
+**Unseen**:
+A Contact or Orphan Ad the user has not opened yet in its tab; shown as a dot, and counted as "N new" in the sidebar.
+_Avoid_: New (that is a Contact Status), unread, fresh
+
 ### Targeting
 
 **Daily Run**:

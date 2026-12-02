@@ -1,7 +1,7 @@
 import type { AboutMe } from "./about-me";
 import type { BlockedCompany, FoundCompany, TargetCompany } from "./company";
 import { createCompanyDirectory } from "./company-directory";
-import type { AdContact, ColdContact, HistoryContact } from "./contact";
+import type { AdContact, ColdContact, TimedContact } from "./contact";
 import { createContactTracking } from "./contact-tracking";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import { createDailyRunner } from "./daily-runner";
@@ -12,6 +12,7 @@ import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports"
 import { createProfiles } from "./profiles";
 import type { ProfileSeed } from "./profiles";
 import { createTabs } from "./tabs";
+import type { ContactTabName, StartTab, TabCounts } from "./tabs";
 import type { TargetProfile, TargetProfileInput } from "./target-profile";
 
 export type JobHuntCoreDependencies = {
@@ -27,11 +28,16 @@ export type JobHuntCore = {
   runDaily(): Promise<DailyRunResult>;
   runDailyIfDue(): Promise<ScheduledDailyRunOutcome>;
   dailyRunStatus(): DailyRunStatus;
+  startTab(): StartTab;
+  tabCounts(): TabCounts;
+  contactTabOf(contactId: number): ContactTabName | null;
   orphanAds(): OrphanAd[];
+  markOrphanAdsSeen(jobAdIds: number[]): void;
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
-  followUp(): HistoryContact[];
-  contactHistory(): HistoryContact[];
+  followUp(): TimedContact[];
+  contactHistory(): TimedContact[];
+  markContactSeen(contactId: number): void;
   markContacted(contactId: number): void;
   markAccepted(contactId: number): Promise<MessageDraft>;
   markReplied(contactId: number): void;
@@ -64,17 +70,30 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   const contacts = createContactTracking(storage, clock);
   const dailyRunner = createDailyRunner({ jobAdSources, agent, clock, storage, companies, profiles, contacts });
   const drafting = createMessageDrafting({ messageWriter, clock, storage, profiles, contacts });
-  const tabs = createTabs({ storage, companies, profiles, contacts });
+  const tabs = createTabs({ storage, companies, profiles, contacts, clock });
 
   return {
     runDaily: dailyRunner.runDaily,
     runDailyIfDue: dailyRunner.runDailyIfDue,
     dailyRunStatus: dailyRunner.dailyRunStatus,
+    startTab: tabs.startTab,
+    tabCounts: tabs.tabCounts,
+    contactTabOf: tabs.contactTabOf,
     orphanAds: tabs.orphanAds,
+
+    markOrphanAdsSeen(jobAdIds) {
+      storage.markJobAdsSeen(jobAdIds, clock.now().toISOString());
+    },
+
     adContacts: tabs.adContacts,
     coldContacts: tabs.coldContacts,
     followUp: tabs.followUp,
     contactHistory: tabs.contactHistory,
+
+    markContactSeen(contactId) {
+      storage.markContactSeen(contactId, clock.now().toISOString());
+    },
+
     markContacted: contacts.markContacted,
 
     async markAccepted(contactId) {

@@ -61,7 +61,9 @@ export function createContactTracking(storage: Storage, clock: Clock): ContactTr
       const now = clock.now();
       for (const contact of storage.listAllContacts()) {
         const reason = dueFollowUpReason(contact, now);
-        if (reason !== null) storage.saveContactStatus(contact.id, followUpStatus(contact, reason));
+        if (reason === null) continue;
+        storage.saveContactStatus(contact.id, followUpStatus(contact, reason));
+        storage.markContactUnseen(contact.id);
       }
     },
 

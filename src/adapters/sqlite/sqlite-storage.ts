@@ -19,6 +19,7 @@ import type {
   JobAd,
   JobAdSourceName,
   MessageDraft,
+  OrphanAd,
   SentMessage,
   Storage,
   StoredJobAd,
@@ -48,6 +49,7 @@ type JobAdRow = {
   closed_at: string | null;
   merged_into: number | null;
   names_contact_person: number;
+  seen_at: string | null;
 };
 
 type ContactRow = {
@@ -64,6 +66,7 @@ type ContactRow = {
   accepted_at: string | null;
   follow_up_reason: FollowUpReason | null;
   latest_sent_channel: Channel | null;
+  seen_at: string | null;
 };
 
 type CompanyRow = {
@@ -113,6 +116,10 @@ function toJobAd(row: JobAdRow): JobAd {
     firstSeenAt: row.first_seen_at,
     lastSeenAt: row.last_seen_at,
   };
+}
+
+function toOrphanAd(row: JobAdRow): OrphanAd {
+  return { ...toJobAd(row), isUnseen: row.seen_at === null };
 }
 
 function toStoredJobAd(row: JobAdRow): StoredJobAd {
@@ -174,6 +181,7 @@ type DailyRunRow = {
   started_at: string;
   finished_at: string | null;
   job_ads_found: number | null;
+  contacts_added: number | null;
 };
 
 function toDailyRunRecord(row: DailyRunRow): DailyRunRecord {
@@ -186,7 +194,14 @@ function toDailyRunRecord(row: DailyRunRow): DailyRunRecord {
   if (row.state === "failed") {
     return { runDate, state: "failed", startedAt, finishedAt };
   }
-  return { runDate, state: "finished", startedAt, finishedAt, jobAdsFound: row.job_ads_found ?? 0 };
+  return {
+    runDate,
+    state: "finished",
+    startedAt,
+    finishedAt,
+    jobAdsFound: row.job_ads_found ?? 0,
+    contactsAdded: row.contacts_added ?? 0,
+  };
 }
 
 function toContactWithJobAds(
@@ -209,6 +224,7 @@ function toContactWithJobAds(
     acceptedAt: row.accepted_at,
     followUpReason: row.follow_up_reason,
     latestSentChannel: row.latest_sent_channel,
+    isUnseen: row.seen_at === null,
     jobAds,
   };
 }
@@ -261,6 +277,9 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const selectJobAd = database.prepare("SELECT * FROM job_ads WHERE id = :jobAdId");
   const openJobAdCondition = "job_ads.closed_at IS NULL AND job_ads.merged_into IS NULL";
   const selectOpenJobAds = database.prepare(`SELECT * FROM job_ads WHERE ${openJobAdCondition} ORDER BY id`);
+  const updateJobAdSeenAt = database.prepare(
+    "UPDATE job_ads SET seen_at = :seenAt WHERE id = :jobAdId AND seen_at IS NULL",
+  );
   const repointMergedJobAds = database.prepare(
     "UPDATE job_ads SET merged_into = :keptJobAdId WHERE id = :mergedJobAdId OR merged_into = :mergedJobAdId",
   );
@@ -322,6 +341,10 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const updateContactLastActivity = database.prepare(
     "UPDATE contacts SET last_activity_at = max(last_activity_at, :activeAt) WHERE id = :contactId",
   );
+  const updateContactSeenAt = database.prepare(
+    "UPDATE contacts SET seen_at = :seenAt WHERE id = :contactId AND seen_at IS NULL",
+  );
+  const clearContactSeenAt = database.prepare("UPDATE contacts SET seen_at = NULL WHERE id = :contactId");
   const selectContactsLastActiveBefore = database.prepare(
     `SELECT ${contactColumns} FROM contacts
      WHERE status IN (SELECT value FROM json_each(:statuses)) AND last_activity_at < :before`,
@@ -394,11 +417,14 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       state = 'running',
       started_at = excluded.started_at,
       finished_at = NULL,
-      job_ads_found = NULL
+      job_ads_found = NULL,
+      contacts_added = NULL
   `);
-  const updateDailyRunEnding = database.prepare(
-    "UPDATE daily_runs SET state = :state, finished_at = :finishedAt, job_ads_found = :jobAdsFound WHERE run_date = :runDate",
-  );
+  const updateDailyRunEnding = database.prepare(`
+    UPDATE daily_runs
+    SET state = :state, finished_at = :finishedAt, job_ads_found = :jobAdsFound, contacts_added = :contactsAdded
+    WHERE run_date = :runDate
+  `);
 
   const selectCompanies = database.prepare("SELECT * FROM companies ORDER BY name");
   const selectCompany = database.prepare("SELECT * FROM companies WHERE id = :companyId");
@@ -483,6 +509,12 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       });
     },
 
+    markJobAdsSeen(jobAdIds: number[], seenAt: string) {
+      inTransaction(database, () => {
+        jobAdIds.forEach((jobAdId) => updateJobAdSeenAt.run({ jobAdId, seenAt }));
+      });
+    },
+
     linkKnownContact(identityKey: string, jobAdId: number) {
       const known = selectContactIdByIdentityKey.get({ identityKey }) as { id: number } | undefined;
       if (!known) return false;
@@ -515,11 +547,11 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     },
 
     listOrphanAds() {
-      return (selectOrphanAds.all() as JobAdRow[]).map(toJobAd);
+      return (selectOrphanAds.all() as JobAdRow[]).map(toOrphanAd);
     },
 
     listOrphanAdsAwaitingContactSearch() {
-      return (selectOrphanAdsAwaitingContactSearch.all() as JobAdRow[]).map(toJobAd);
+      return (selectOrphanAdsAwaitingContactSearch.all() as JobAdRow[]).map(toOrphanAd);
     },
 
     listAdContacts() {
@@ -554,6 +586,14 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     recordContactActivity(contactId: number, activeAt: string) {
       updateContactLastActivity.run({ contactId, activeAt });
+    },
+
+    markContactSeen(contactId: number, seenAt: string) {
+      updateContactSeenAt.run({ contactId, seenAt });
+    },
+
+    markContactUnseen(contactId: number) {
+      clearContactSeenAt.run({ contactId });
     },
 
     listContactsLastActiveBefore(statuses: ContactStatus[], before: string) {
@@ -684,6 +724,7 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
         state: ending.state,
         finishedAt: ending.finishedAt,
         jobAdsFound: ending.state === "finished" ? ending.jobAdsFound : null,
+        contactsAdded: ending.state === "finished" ? ending.contactsAdded : null,
       });
     },
   };

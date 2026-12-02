@@ -25,7 +25,7 @@
   --color-accent-primary-hover: #275a4f;
   --color-accent-primary-active: #1f4a41;
   --color-accent-secondary: #e4eeea;
-  --color-accent-new: #2f6b5e;
+  --color-accent-unseen: #2f6b5e;
 
   --color-status-success: #367024;
   --color-status-warning: #9a5a06;
@@ -61,6 +61,7 @@
   --font-family-body: system-ui, sans-serif;
   --font-family-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
 
+  --font-size-2xs: 0.625rem;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.8125rem;
   --font-size-base: 0.9375rem;
@@ -92,11 +93,23 @@
   --width-sidebar-collapsed: 64px;
   --width-list-pane: 360px;
   --height-list-row: 64px;
+  --height-mobile-top-bar: 56px;
+  --height-draft-body: 18rem;
+  --width-field-min: 180px;
+  --width-field-narrow: 360px;
 
+  --border-radius-xs: 3px;
   --border-radius-sm: 6px;
   --border-radius-md: 10px;
   --border-radius-lg: 14px;
   --border-radius-full: 999px;
+
+  --border-width-focus: 2px;
+
+  --size-dot: 8px;
+  --size-icon-sm: 16px;
+  --size-icon-button: 32px;
+  --size-touch-target: 44px;
 
   --shadow-sm: 0 1px 2px rgb(43 41 37 / 0.06);
   --shadow-md: 0 4px 16px rgb(43 41 37 / 0.08);
@@ -148,7 +161,7 @@
   --color-accent-primary-hover: #93d0be;
   --color-accent-primary-active: #a8dccd;
   --color-accent-secondary: #233a34;
-  --color-accent-new: #7cc2ae;
+  --color-accent-unseen: #7cc2ae;
 
   --color-status-success: #9ccb7e;
   --color-status-warning: #e3a857;
@@ -200,7 +213,7 @@
     --color-accent-primary-hover: #93d0be;
     --color-accent-primary-active: #a8dccd;
     --color-accent-secondary: #233a34;
-    --color-accent-new: #7cc2ae;
+    --color-accent-unseen: #7cc2ae;
 
     --color-status-success: #9ccb7e;
     --color-status-warning: #e3a857;

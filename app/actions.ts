@@ -1,18 +1,28 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { InvalidEmailAddressError } from "@/core";
 import type { DailyRunStatus, StatusChange } from "@/core";
+import { knownContactTabPath } from "./contact-tab/contact-tabs";
+import type { ContactTabSlug } from "./contact-tab/contact-tabs";
 import type { FailedResult } from "./failed-result";
 
 export type DailyRunState =
   | { status: "idle" }
   | { status: "searching" }
-  | { status: "finished"; message: string }
+  | FinishedDailyRunState
   | FailedResult;
 
-const tryAgainLater = "Daily Run failed. Try again later.";
+export type FinishedDailyRunState = {
+  status: "finished";
+  finishedAt: string;
+  jobAdsFound: number;
+  contactsAdded: number;
+};
+
+const dailyRunFailed = "Today's run failed.";
 
 function toDailyRunState(status: DailyRunStatus): DailyRunState {
   switch (status.state) {
@@ -21,23 +31,26 @@ function toDailyRunState(status: DailyRunStatus): DailyRunState {
     case "running":
       return { status: "searching" };
     case "failed":
-      return { status: "failed", message: tryAgainLater };
+      return { status: "failed", message: dailyRunFailed };
     case "finished":
-      return { status: "finished", message: `Daily Run finished: ${status.jobAdsFound} Job Ads found.` };
+      return {
+        status: "finished",
+        finishedAt: status.finishedAt,
+        jobAdsFound: status.jobAdsFound,
+        contactsAdded: status.contactsAdded,
+      };
   }
 }
 
 export async function runDailyNow(): Promise<DailyRunState> {
+  const core = sharedAppCore();
   try {
-    const result = await sharedAppCore().runDaily();
+    await core.runDaily();
     revalidatePath("/", "layout");
-    return {
-      status: "finished",
-      message: `Daily Run finished: ${result.jobAdsFound} Job Ads found, ${result.contactsAdded} new Contacts.`,
-    };
+    return toDailyRunState(core.dailyRunStatus());
   } catch (error) {
     console.error("Daily Run failed", error);
-    return { status: "failed", message: tryAgainLater };
+    return { status: "failed", message: dailyRunFailed };
   }
 }
 
@@ -59,7 +72,12 @@ async function markAcceptedAndDraft(contactId: number): Promise<void> {
   }
 }
 
-export async function changeContactStatus(contactId: number, change: StatusChange): Promise<void> {
+export async function changeContactStatus(
+  tab: ContactTabSlug,
+  contactId: number,
+  change: StatusChange,
+): Promise<void> {
+  const tabPath = knownContactTabPath(tab);
   const core = sharedAppCore();
   const commands: Record<StatusChange, (id: number) => unknown> = {
     Contacted: core.markContacted,
@@ -70,6 +88,7 @@ export async function changeContactStatus(contactId: number, change: StatusChang
   if (!Object.hasOwn(commands, change)) throw new Error(`Unknown status change: ${change}`);
   await commands[change](contactId);
   revalidatePath("/", "layout");
+  redirect(tabPath);
 }
 
 export type SaveEmailResult = { status: "saved" } | FailedResult;
@@ -86,7 +105,14 @@ export async function saveContactEmail(contactId: number, email: string): Promis
   return { status: "saved" };
 }
 
-export async function eraseContact(contactId: number): Promise<void> {
+export async function eraseContact(tab: ContactTabSlug, contactId: number): Promise<void> {
+  const tabPath = knownContactTabPath(tab);
   sharedAppCore().erase(contactId);
+  revalidatePath("/", "layout");
+  redirect(tabPath);
+}
+
+export async function markContactSeen(contactId: number): Promise<void> {
+  sharedAppCore().markContactSeen(contactId);
   revalidatePath("/", "layout");
 }

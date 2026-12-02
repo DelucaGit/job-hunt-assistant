@@ -1,6 +1,7 @@
 export { createJobHuntCore } from "./job-hunt-core";
 export type { JobHuntCore, JobHuntCoreDependencies } from "./job-hunt-core";
 export type { ProfileSeed } from "./profiles";
+export type { ContactTabName, CountedTabName, StartTab, TabCount, TabCounts, TabName } from "./tabs";
 export type { AboutMe } from "./about-me";
 export type {
   DailyRunEnding,
@@ -32,6 +33,7 @@ export type {
   FollowUpReason,
   FoundContact,
   HistoryContact,
+  TimedContact,
   IdentifiedContactPerson,
   IdentifiedFoundContact,
 } from "./contact";

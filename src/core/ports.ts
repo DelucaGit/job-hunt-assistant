@@ -43,6 +43,7 @@ export interface Storage {
   listOpenJobAds(): StoredJobAd[];
   mergeJobAd(mergedJobAdId: number, keptJobAdId: number): void;
   closeJobAds(jobAdIds: number[], closedAt: string): void;
+  markJobAdsSeen(jobAdIds: number[], seenAt: string): void;
   linkKnownContact(identityKey: string, jobAdId: number): boolean;
   isKnownContact(identityKey: string): boolean;
   saveNewAdContact(contact: IdentifiedFoundContact, companyName: string, jobAdId: number, foundAt: string): void;
@@ -58,6 +59,8 @@ export interface Storage {
   saveContactEmail(contactId: number, email: string): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   recordContactActivity(contactId: number, activeAt: string): void;
+  markContactSeen(contactId: number, seenAt: string): void;
+  markContactUnseen(contactId: number): void;
   listContactsLastActiveBefore(statuses: ContactStatus[], before: string): HistoryContact[];
   listContactsStatusChangedBefore(statuses: ContactStatus[], before: string): HistoryContact[];
   deleteContactResearchAndPastedProfile(contactId: number): void;

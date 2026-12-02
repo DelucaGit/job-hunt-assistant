@@ -84,9 +84,16 @@ function followUpReasonWhileWaiting(contact: FollowUpCandidate): FollowUpReason 
   return awaitsConnectionAcceptance(contact) ? "Connection request not accepted" : "No reply";
 }
 
+function daysWaited(contact: Pick<Contact, "statusChangedAt">, now: Date): number {
+  return (now.getTime() - new Date(contact.statusChangedAt).getTime()) / millisecondsPerDay;
+}
+
+export function wholeDaysSinceStatusChange(contact: Pick<Contact, "statusChangedAt">, now: Date): number {
+  return Math.floor(daysWaited(contact, now));
+}
+
 export function dueFollowUpReason(contact: FollowUpCandidate, now: Date): FollowUpReason | null {
   const reason = followUpReasonWhileWaiting(contact);
   if (reason === null) return null;
-  const waitedDays = (now.getTime() - new Date(contact.statusChangedAt).getTime()) / millisecondsPerDay;
-  return waitedDays >= daysToWaitFor[reason] ? reason : null;
+  return daysWaited(contact, now) >= daysToWaitFor[reason] ? reason : null;
 }
