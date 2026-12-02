@@ -1,4 +1,4 @@
-export const companyFilterParameter = "filter";
+export const companyFilterParameter = "q";
 
 export function normalizedCompanyFilter(value: string | string[] | undefined): string {
   const first = Array.isArray(value) ? value[0] : value;
