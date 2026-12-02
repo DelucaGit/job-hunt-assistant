@@ -1,5 +1,6 @@
 import { ContactListLink } from "./contact-list-link";
-import { contactDetailPath } from "./contact-tabs";
+import { KeyboardNavigableContactList } from "./keyboard-navigable-contact-list";
+import { contactDetailPath, contactTabPath } from "./contact-tabs";
 import type { ContactTab, ContactWithJobAds } from "./contact-tabs";
 
 function bestJobAdTitleOf(contact: ContactWithJobAds): string | null {
@@ -31,11 +32,11 @@ export function ContactListPane({ tab, contacts }: { tab: ContactTab; contacts: 
   return (
     <nav className="contact-list-pane" aria-label={`${tab.label} Contacts`}>
       <h1 className="contact-list-heading">{tab.label}</h1>
-      <ul className="contact-list">
+      <KeyboardNavigableContactList tabPath={contactTabPath(tab.slug)}>
         {contacts.map((contact) => (
           <ContactListRow key={contact.id} contact={contact} tab={tab} />
         ))}
-      </ul>
+      </KeyboardNavigableContactList>
     </nav>
   );
 }
