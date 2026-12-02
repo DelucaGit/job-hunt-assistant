@@ -1065,6 +1065,105 @@ a {
 
 .contact-detail-body {
   flex-basis: 100%;
+  display: grid;
+  gap: var(--space-7);
+  min-width: 0;
+}
+
+.contact-detail-body .follow-up-suggestion {
+  margin: 0;
+}
+
+.message-draft {
+  gap: var(--space-5);
+}
+
+.message-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.message-send-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.stable-label-button {
+  display: inline-grid;
+}
+
+.stable-label-button > span {
+  grid-area: 1 / 1;
+}
+
+.stable-label-reserved {
+  visibility: hidden;
+}
+
+.draft-body {
+  min-height: 18rem;
+  resize: vertical;
+  line-height: var(--line-height-normal);
+}
+
+.draft-empty {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border-primary);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.draft-editor textarea[readonly],
+.draft-editor input[readonly] {
+  color: var(--color-text-secondary);
+}
+
+.draft-quick-rewrites {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.draft-quick-rewrites .action-button {
+  flex-shrink: 0;
+}
+
+.draft-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+}
+
+.about-this-person {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border-primary);
+}
+
+.about-this-person h3 {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.about-this-person .linked-ads,
+.about-this-person .research {
+  margin: 0;
+}
+
+.contact-detail-body .pasted-profile {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border-primary);
 }
 
 .overflow-menu {
