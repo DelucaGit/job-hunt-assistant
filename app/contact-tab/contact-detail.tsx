@@ -164,7 +164,7 @@ function ContactMessageDraft({ contact, tab }: { contact: Contact; tab: ContactT
 
 export function ContactDetail({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTabSlug }) {
   return (
-    <article className="item contact-detail" aria-labelledby={`contact-${contact.id}-name`}>
+    <article className="item contact-detail" tabIndex={-1} aria-labelledby={`contact-${contact.id}-name`}>
       <ContactDetailHeader contact={contact} tab={tab} />
       <div className="contact-detail-body">
         {contact.status === "Follow Up" && <FollowUpSuggestion reason={contact.followUpReason} />}
