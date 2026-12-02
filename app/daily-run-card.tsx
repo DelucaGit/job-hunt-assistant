@@ -1,5 +1,6 @@
 "use client";
 
+import { Play, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { currentDailyRunState, runDailyNow, startDailyRunIfDue } from "./actions";
@@ -55,7 +56,7 @@ function DailyRunStatusText({ state }: { state: DailyRunState }) {
       return (
         <p className="daily-run-headline">
           <StatusDot tone="searching" />
-          Searching…
+          <span className="daily-run-headline-text">Searching…</span>
         </p>
       );
     case "finished":
@@ -63,7 +64,7 @@ function DailyRunStatusText({ state }: { state: DailyRunState }) {
         <>
           <p className="daily-run-headline">
             <StatusDot tone="finished" />
-            Today&apos;s run · done {clockTime(state.finishedAt)}
+            <span className="daily-run-headline-text">Today&apos;s run · done {clockTime(state.finishedAt)}</span>
           </p>
           <p className="daily-run-summary">{runSummary(state)}</p>
         </>
@@ -72,14 +73,14 @@ function DailyRunStatusText({ state }: { state: DailyRunState }) {
       return (
         <p className="daily-run-headline daily-run-headline-failed">
           <StatusDot tone="failed" />
-          {state.message}
+          <span className="daily-run-headline-text">{state.message}</span>
         </p>
       );
     case "idle":
       return (
         <p className="daily-run-headline">
           <StatusDot tone="idle" />
-          Today&apos;s run
+          <span className="daily-run-headline-text">Today&apos;s run</span>
         </p>
       );
   }
@@ -87,6 +88,24 @@ function DailyRunStatusText({ state }: { state: DailyRunState }) {
 
 function runButtonLabel(state: DailyRunState): string {
   return state.status === "failed" ? "Try again" : "Run now";
+}
+
+function statusTooltip(state: DailyRunState): string {
+  switch (state.status) {
+    case "searching":
+      return "Searching…";
+    case "finished":
+      return `Today's run · done ${clockTime(state.finishedAt)} · ${runSummary(state)}`;
+    case "failed":
+      return state.message;
+    case "idle":
+      return "Today's run";
+  }
+}
+
+function RunButtonIcon({ state }: { state: DailyRunState }) {
+  const Icon = state.status === "failed" ? RotateCcw : Play;
+  return <Icon className="daily-run-button-icon" size={16} aria-hidden="true" />;
 }
 
 export function DailyRunCard() {
@@ -99,15 +118,17 @@ export function DailyRunCard() {
 
   return (
     <form action={runNow} className="daily-run-card">
-      <div role="status" className="daily-run-status">
+      <div role="status" className="daily-run-status" title={statusTooltip(shownState)}>
         <DailyRunStatusText state={shownState} />
       </div>
       <button
         type="submit"
         disabled={isSearching}
+        title={runButtonLabel(shownState)}
         className={isQuiet ? "daily-run-button daily-run-button-quiet" : "daily-run-button"}
       >
-        {runButtonLabel(shownState)}
+        <RunButtonIcon state={shownState} />
+        <span className="daily-run-button-label">{runButtonLabel(shownState)}</span>
       </button>
     </form>
   );
