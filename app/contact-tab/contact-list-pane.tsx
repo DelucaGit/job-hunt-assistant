@@ -4,7 +4,8 @@ import { LinkedInBadge } from "../channel-icons";
 import { NewDot } from "../new-dot";
 import { ContactListLink } from "./contact-list-link";
 import { ContactStatusDot } from "./contact-status-dot";
-import { KeyboardNavigableContactList } from "./keyboard-navigable-contact-list";
+import { ContactStatusFilter } from "./contact-status-filter";
+import { StatusFilteredContactList } from "./status-filtered-contact-list";
 import { contactDetailPath, contactTabPath } from "./contact-tabs";
 import type { ContactTab, ContactWithJobAds } from "./contact-tabs";
 
@@ -52,25 +53,23 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
   const bestJobAdTitle = bestJobAdTitleOf(contact);
 
   return (
-    <li>
-      <ContactListLink href={contactDetailPath(tab.slug, contact.id)}>
-        <span className="contact-list-marker">
-          {contact.isNew && <NewDot />}
-          {tab.showsStatusDots && <ContactStatusDot status={contact.status} />}
+    <ContactListLink href={contactDetailPath(tab.slug, contact.id)}>
+      <span className="contact-list-marker">
+        {contact.isNew && <NewDot />}
+        {tab.showsStatusDots && <ContactStatusDot status={contact.status} />}
+      </span>
+      <span className="contact-list-summary">
+        <span className="contact-list-first-line">
+          <ContactChannels contact={contact} />
+          <span className="contact-list-name">{contact.name}</span>
+          {contact.companyName && <span className="contact-list-company">{contact.companyName}</span>}
         </span>
-        <span className="contact-list-summary">
-          <span className="contact-list-first-line">
-            <ContactChannels contact={contact} />
-            <span className="contact-list-name">{contact.name}</span>
-            {contact.companyName && <span className="contact-list-company">{contact.companyName}</span>}
-          </span>
-          {bestJobAdTitle && <span className="contact-list-job-ad">{bestJobAdTitle}</span>}
-        </span>
-        <span className="contact-list-trailing">
-          {contact.daysSinceStatusChange !== undefined && timeSinceLabel(contact.daysSinceStatusChange)}
-        </span>
+        {bestJobAdTitle && <span className="contact-list-job-ad">{bestJobAdTitle}</span>}
+      </span>
+      <span className="contact-list-trailing">
+        {contact.daysSinceStatusChange !== undefined && timeSinceLabel(contact.daysSinceStatusChange)}
+      </span>
       </ContactListLink>
-    </li>
   );
 }
 
@@ -78,11 +77,16 @@ export function ContactListPane({ tab, contacts }: { tab: ContactTab; contacts: 
   return (
     <nav className="contact-list-pane" aria-label={`${tab.label} Contacts`}>
       <h1 className="contact-list-heading">{tab.label}</h1>
-      <KeyboardNavigableContactList tabPath={contactTabPath(tab.slug)}>
-        {contacts.map((contact) => (
-          <ContactListRow key={contact.id} contact={contact} tab={tab} />
-        ))}
-      </KeyboardNavigableContactList>
+      {tab.statusFilters.length > 0 && <ContactStatusFilter statusFilters={tab.statusFilters} />}
+      <StatusFilteredContactList
+        tabPath={contactTabPath(tab.slug)}
+        statusFilters={tab.statusFilters}
+        rows={contacts.map((contact) => ({
+          contactId: contact.id,
+          status: contact.status,
+          row: <ContactListRow contact={contact} tab={tab} />,
+        }))}
+      />
     </nav>
   );
 }

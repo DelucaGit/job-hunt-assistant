@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { useCurrentQuery } from "./use-current-query";
 
 const rowLinkSelector = "a.contact-list-link";
 const openContactSelector = ".contact-detail-pane .contact-detail";
@@ -30,7 +31,7 @@ function rowLinksIn(list: HTMLElement | null): HTMLAnchorElement[] {
 function startingRowIndex(rows: HTMLAnchorElement[], pathname: string): number {
   const focused = rows.indexOf(document.activeElement as HTMLAnchorElement);
   if (focused !== -1) return focused;
-  return rows.findIndex((row) => row.getAttribute("href") === pathname);
+  return rows.findIndex((row) => row.pathname === pathname);
 }
 
 function nextRowIndex(current: number, step: number, count: number): number {
@@ -46,6 +47,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
   const listRef = useRef<HTMLUListElement>(null);
   const pathname = usePathname();
   const router = useRouter();
+  const query = useCurrentQuery();
   const previousPathname = useRef(pathname);
   const rowToFocusOnClose = useRef<string | null>(null);
 
@@ -56,7 +58,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
       const returningRow = rowToFocusOnClose.current;
       rowToFocusOnClose.current = null;
       rowLinksIn(listRef.current)
-        .find((row) => row.getAttribute("href") === returningRow)
+        .find((row) => row.pathname === returningRow)
         ?.focus();
       return;
     }
@@ -76,7 +78,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
       if (pathname === tabPath) return;
       event.preventDefault();
       rowToFocusOnClose.current = pathname;
-      router.push(tabPath);
+      router.push(`${tabPath}${query}`);
     }
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -91,7 +93,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [pathname, router, tabPath]);
+  }, [pathname, query, router, tabPath]);
 
   return (
     <ul ref={listRef} className="contact-list">

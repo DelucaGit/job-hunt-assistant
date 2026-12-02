@@ -1,6 +1,5 @@
-import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
 import { sharedAppCore } from "@/composition/shared-app-core";
+import { BackToListLink } from "./back-to-list-link";
 import { ContactDetail } from "./contact-detail";
 import { ContactElsewhere } from "./contact-elsewhere";
 import { contactTabPath, contactTabs } from "./contact-tabs";
@@ -8,12 +7,7 @@ import { RefreshAfterSeen } from "./refresh-after-seen";
 import type { ContactTabSlug } from "./contact-tabs";
 
 function BackToList({ slug }: { slug: ContactTabSlug }) {
-  return (
-    <Link href={contactTabPath(slug)} className="contact-back-link">
-      <ChevronLeft size={16} aria-hidden="true" />
-      Back to {contactTabs[slug].label}
-    </Link>
-  );
+  return <BackToListLink href={contactTabPath(slug)} tabLabel={contactTabs[slug].label} />;
 }
 
 function ContactDetailContent({ slug, contactId }: { slug: ContactTabSlug; contactId: string }) {
