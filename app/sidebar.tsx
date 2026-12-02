@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { TabCounts } from "@/core";
-import { RunNowButton } from "./run-now-button";
+import { DailyRunCard } from "./daily-run-card";
 import { SidebarLink } from "./sidebar-link";
 import type { ThemeChoice } from "./theme";
 import { ThemeControl } from "./theme-control";
@@ -84,7 +84,7 @@ export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
         </SidebarGroup>
       </nav>
       <div className="sidebar-footer">
-        <RunNowButton />
+        <DailyRunCard />
       </div>
     </aside>
   );
