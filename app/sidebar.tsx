@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RunNowButton } from "./run-now-button";
+import { DailyRunCard } from "./daily-run-card";
 import { SidebarLink } from "./sidebar-link";
 
 type SidebarDestination = { href: string; label: string };
@@ -65,7 +65,7 @@ export function Sidebar() {
         </SidebarGroup>
       </nav>
       <div className="sidebar-footer">
-        <RunNowButton />
+        <DailyRunCard />
       </div>
     </aside>
   );
