@@ -11,10 +11,12 @@ function isCurrentSection(pathname: string, href: string): boolean {
 export function SidebarLink({
   href,
   label,
+  icon,
   trailing,
 }: {
   href: string;
   label: string;
+  icon: ReactNode;
   trailing?: ReactNode;
 }) {
   const pathname = usePathname();
@@ -23,8 +25,10 @@ export function SidebarLink({
     <Link
       href={href}
       className="sidebar-link"
+      title={label}
       aria-current={isCurrentSection(pathname, href) ? "page" : undefined}
     >
+      {icon}
       <span className="sidebar-link-label">{label}</span>
       {trailing}
     </Link>

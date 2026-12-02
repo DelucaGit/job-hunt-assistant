@@ -1,5 +1,6 @@
 "use client";
 
+import { type LucideIcon, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { themeAttributeFor, themeChoices, themeCookieName, type ThemeChoice } from "./theme";
 
@@ -7,6 +8,12 @@ const choiceLabels: Record<ThemeChoice, string> = {
   system: "System",
   light: "Light",
   dark: "Dark",
+};
+
+const choiceIcons: Record<ThemeChoice, LucideIcon> = {
+  system: Monitor,
+  light: Sun,
+  dark: Moon,
 };
 
 const oneYearInSeconds = 60 * 60 * 24 * 365;
@@ -25,6 +32,27 @@ function applyThemeChoice(choice: ThemeChoice) {
   }
 }
 
+function ThemeOption({
+  choice,
+  isChecked,
+  onChoose,
+}: {
+  choice: ThemeChoice;
+  isChecked: boolean;
+  onChoose: () => void;
+}) {
+  const ChoiceIcon = choiceIcons[choice];
+  return (
+    <label className="theme-control-option" title={choiceLabels[choice]}>
+      <input type="radio" name="theme" value={choice} checked={isChecked} onChange={onChoose} />
+      <span className="theme-control-choice">
+        <ChoiceIcon className="theme-control-icon" size={16} aria-hidden="true" />
+        <span className="theme-control-choice-label">{choiceLabels[choice]}</span>
+      </span>
+    </label>
+  );
+}
+
 export function ThemeControl({ initialChoice }: { initialChoice: ThemeChoice }) {
   const [currentChoice, setCurrentChoice] = useState(initialChoice);
 
@@ -39,16 +67,12 @@ export function ThemeControl({ initialChoice }: { initialChoice: ThemeChoice }) 
       <legend className="theme-control-legend">Theme</legend>
       <div className="theme-control-options">
         {themeChoices.map((choice) => (
-          <label key={choice} className="theme-control-option">
-            <input
-              type="radio"
-              name="theme"
-              value={choice}
-              checked={currentChoice === choice}
-              onChange={() => choose(choice)}
-            />
-            <span>{choiceLabels[choice]}</span>
-          </label>
+          <ThemeOption
+            key={choice}
+            choice={choice}
+            isChecked={currentChoice === choice}
+            onChoose={() => choose(choice)}
+          />
         ))}
       </div>
     </fieldset>
