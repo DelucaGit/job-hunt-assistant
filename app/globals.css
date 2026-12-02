@@ -780,7 +780,14 @@ a {
 
 .contact-list-link:focus-visible {
   outline: none;
-  box-shadow: var(--shadow-focus);
+  background: var(--color-bg-hover);
+  box-shadow:
+    inset var(--space-1) 0 0 var(--color-accent-primary),
+    var(--shadow-focus);
+}
+
+.contact-list-link[aria-current="page"]:focus-visible {
+  background: var(--color-bg-selected);
 }
 
 .contact-list-link[aria-current="page"] {
