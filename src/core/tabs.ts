@@ -18,7 +18,7 @@ export type TabCounts = {
   orphanAds: number;
 };
 
-export type NewCounts = {
+export type UnseenCounts = {
   followUp: number;
   adContacts: number;
   coldContacts: number;
@@ -29,7 +29,7 @@ export type Tabs = {
   startTab(): StartTab;
   tabCounts(): TabCounts;
   contactTabOf(contactId: number): ContactTabName | null;
-  newCounts(): NewCounts;
+  unseenCounts(): UnseenCounts;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
@@ -45,8 +45,8 @@ export type TabsDependencies = {
   clock: Clock;
 };
 
-function countNew(items: { isNew: boolean }[]): number {
-  return items.filter((item) => item.isNew).length;
+function countUnseen(items: { isUnseen: boolean }[]): number {
+  return items.filter((item) => item.isUnseen).length;
 }
 
 export function createTabs(dependencies: TabsDependencies): Tabs {
@@ -85,12 +85,12 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
       return found === undefined ? null : found[0];
     },
 
-    newCounts() {
+    unseenCounts() {
       return {
-        followUp: countNew(tabs.followUp()),
-        adContacts: countNew(tabs.adContacts()),
-        coldContacts: countNew(tabs.coldContacts()),
-        orphanAds: countNew(tabs.orphanAds()),
+        followUp: countUnseen(tabs.followUp()),
+        adContacts: countUnseen(tabs.adContacts()),
+        coldContacts: countUnseen(tabs.coldContacts()),
+        orphanAds: countUnseen(tabs.orphanAds()),
       };
     },
 

@@ -119,7 +119,7 @@ function toJobAd(row: JobAdRow): JobAd {
 }
 
 function toOrphanAd(row: JobAdRow): OrphanAd {
-  return { ...toJobAd(row), isNew: row.seen_at === null };
+  return { ...toJobAd(row), isUnseen: row.seen_at === null };
 }
 
 function toStoredJobAd(row: JobAdRow): StoredJobAd {
@@ -224,7 +224,7 @@ function toContactWithJobAds(
     acceptedAt: row.accepted_at,
     followUpReason: row.follow_up_reason,
     latestSentChannel: row.latest_sent_channel,
-    isNew: row.seen_at === null,
+    isUnseen: row.seen_at === null,
     jobAds,
   };
 }

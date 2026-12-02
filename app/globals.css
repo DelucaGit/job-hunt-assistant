@@ -155,12 +155,12 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.sidebar-new-count {
+.sidebar-unseen-count {
   color: var(--color-accent-new);
   font-weight: var(--font-weight-medium);
 }
 
-.new-dot {
+.unseen-dot {
   display: block;
   width: 8px;
   height: 8px;

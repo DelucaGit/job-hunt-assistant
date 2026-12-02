@@ -47,7 +47,7 @@ export type Contact = FoundContact & {
   acceptedAt: string | null;
   followUpReason: FollowUpReason | null;
   latestSentChannel: Channel | null;
-  isNew: boolean;
+  isUnseen: boolean;
 };
 
 export type ContactStatusRecord = Pick<Contact, "status" | "statusChangedAt" | "acceptedAt" | "followUpReason">;

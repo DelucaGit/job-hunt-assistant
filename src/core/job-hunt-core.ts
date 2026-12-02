@@ -12,7 +12,7 @@ import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports"
 import { createProfiles } from "./profiles";
 import type { ProfileSeed } from "./profiles";
 import { createTabs } from "./tabs";
-import type { ContactTabName, NewCounts, StartTab, TabCounts } from "./tabs";
+import type { ContactTabName, UnseenCounts, StartTab, TabCounts } from "./tabs";
 import type { TargetProfile, TargetProfileInput } from "./target-profile";
 
 export type JobHuntCoreDependencies = {
@@ -31,7 +31,7 @@ export type JobHuntCore = {
   startTab(): StartTab;
   tabCounts(): TabCounts;
   contactTabOf(contactId: number): ContactTabName | null;
-  newCounts(): NewCounts;
+  unseenCounts(): UnseenCounts;
   orphanAds(): OrphanAd[];
   markOrphanAdsSeen(jobAdIds: number[]): void;
   adContacts(): AdContact[];
@@ -80,7 +80,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     startTab: tabs.startTab,
     tabCounts: tabs.tabCounts,
     contactTabOf: tabs.contactTabOf,
-    newCounts: tabs.newCounts,
+    unseenCounts: tabs.unseenCounts,
     orphanAds: tabs.orphanAds,
 
     markOrphanAdsSeen(jobAdIds) {

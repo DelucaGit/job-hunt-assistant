@@ -25,7 +25,7 @@ function ContactDetailContent({ slug, contactId }: { slug: ContactTabSlug; conta
   return (
     <>
       <ContactDetail key={contact.id} contact={contact} tab={slug} />
-      {contact.isNew && <RefreshAfterSeen key={`seen-${contact.id}`} />}
+      {contact.isUnseen && <RefreshAfterSeen key={`seen-${contact.id}`} />}
     </>
   );
 }

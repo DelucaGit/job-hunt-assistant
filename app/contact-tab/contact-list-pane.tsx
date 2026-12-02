@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Mail, Phone } from "lucide-react";
 import { LinkedInBadge } from "../channel-icons";
-import { NewDot } from "../new-dot";
+import { UnseenDot } from "../unseen-dot";
 import { ContactListLink } from "./contact-list-link";
 import { ContactStatusDot } from "./contact-status-dot";
 import { ContactStatusFilter } from "./contact-status-filter";
@@ -55,7 +55,7 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
   return (
     <ContactListLink href={contactDetailPath(tab.slug, contact.id)}>
       <span className="contact-list-marker">
-        {contact.isNew && <NewDot />}
+        {contact.isUnseen && <UnseenDot />}
         {tab.showsStatusDots && <ContactStatusDot status={contact.status} />}
       </span>
       <span className="contact-list-summary">

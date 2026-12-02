@@ -2,7 +2,7 @@ import { sharedAppCore } from "@/composition/shared-app-core";
 import { contactSearchUrlOf } from "@/core";
 import type { OrphanAd } from "@/core";
 import { MarkSeenOnLeave } from "../mark-seen-on-leave";
-import { NewDot } from "../new-dot";
+import { UnseenDot } from "../unseen-dot";
 import { markOrphanAdsSeen } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ function OrphanAdRow({ ad }: { ad: OrphanAd }) {
 
   return (
     <li className="orphan-ad-row">
-      <span className="orphan-ad-marker">{ad.isNew && <NewDot />}</span>
+      <span className="orphan-ad-marker">{ad.isUnseen && <UnseenDot />}</span>
       <div className="orphan-ad-summary">
         <h2 className="orphan-ad-title">{ad.title}</h2>
         <p className="orphan-ad-meta">
