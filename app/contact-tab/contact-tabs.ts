@@ -1,4 +1,4 @@
-import type { Contact, JobAd, JobHuntCore } from "@/core";
+import type { Contact, ContactStatus, JobAd, JobHuntCore } from "@/core";
 
 export type ContactWithJobAds = Contact & { jobAds?: JobAd[]; daysSinceStatusChange?: number };
 
@@ -9,6 +9,7 @@ export type ContactTab = {
   label: string;
   emptyMessage: string;
   showsStatusDots: boolean;
+  statusFilters: ContactStatus[];
   contactsIn: (core: JobHuntCore) => ContactWithJobAds[];
 };
 
@@ -18,6 +19,7 @@ export const contactTabs: Record<ContactTabSlug, ContactTab> = {
     label: "Follow Up",
     emptyMessage: "No Contacts need a Follow Up right now.",
     showsStatusDots: false,
+    statusFilters: [],
     contactsIn: (core) => core.followUp(),
   },
   "ad-contacts": {
@@ -25,6 +27,7 @@ export const contactTabs: Record<ContactTabSlug, ContactTab> = {
     label: "Ad Contacts",
     emptyMessage: "No Ad Contacts yet.",
     showsStatusDots: false,
+    statusFilters: [],
     contactsIn: (core) => core.adContacts(),
   },
   "cold-contacts": {
@@ -32,6 +35,7 @@ export const contactTabs: Record<ContactTabSlug, ContactTab> = {
     label: "Cold Contacts",
     emptyMessage: "No Cold Contacts yet.",
     showsStatusDots: false,
+    statusFilters: [],
     contactsIn: (core) => core.coldContacts(),
   },
   history: {
@@ -39,6 +43,7 @@ export const contactTabs: Record<ContactTabSlug, ContactTab> = {
     label: "History",
     emptyMessage: "No Contacted, Accepted or Replied Contacts yet.",
     showsStatusDots: true,
+    statusFilters: ["Contacted", "Accepted", "Replied"],
     contactsIn: (core) => core.contactHistory(),
   },
 };
@@ -53,4 +58,10 @@ export function contactDetailPath(slug: ContactTabSlug, contactId: number): stri
 
 export function isContactTabSlug(value: string): value is ContactTabSlug {
   return Object.hasOwn(contactTabs, value);
+}
+
+export const statusFilterParam = "status";
+
+export function chosenStatusFilter(statusFilters: ContactStatus[], value: string | null): ContactStatus | null {
+  return statusFilters.find((status) => status === value) ?? null;
 }
