@@ -1,7 +1,10 @@
+import { Mail, Phone } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { draftChannelFor, statusChangesFor } from "@/core";
 import type { Contact, ContactResearchFact, FollowUpReason, JobAd } from "@/core";
+import { LinkedInBadge } from "../channel-icons";
 import { ContactActions } from "../contact-actions";
+import { ContactOverflowMenu } from "../contact-overflow-menu";
 import { EmailAddressForm } from "../email-address-form";
 import { MessageDraftPanel } from "../message-draft-panel";
 import type { ContactTabSlug, ContactWithJobAds } from "./contact-tabs";
@@ -21,24 +24,87 @@ function LinkedJobAd({ ad }: { ad: JobAd }) {
   );
 }
 
-function ContactDetails({ contact }: { contact: Contact }) {
+function ContactIdentity({ contact }: { contact: Contact }) {
+  const identity = [contact.title, contact.companyName].filter((part) => part).join(" · ");
+  return <p className="meta contact-identity">{identity || "No title given"}</p>;
+}
+
+function linkedInPeopleSearchUrl(contact: Contact): string {
+  const keywords = `${contact.name} ${contact.companyName}`.trim();
+  return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords)}`;
+}
+
+function LinkedInLink({ contact }: { contact: Contact }) {
+  if (contact.linkedInUrl) {
+    return (
+      <a
+        className="contact-icon-link"
+        href={contact.linkedInUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="LinkedIn profile"
+        title="LinkedIn profile"
+      >
+        <LinkedInBadge />
+      </a>
+    );
+  }
   return (
-    <p className="meta">
-      {contact.title ?? "No title given"}
-      {contact.companyName && ` · ${contact.companyName}`}
+    <a
+      className="contact-icon-link contact-icon-link-labelled"
+      href={linkedInPeopleSearchUrl(contact)}
+      target="_blank"
+      rel="noreferrer"
+    >
+      <LinkedInBadge />
+      Find profile
+    </a>
+  );
+}
+
+function ContactIconLinks({ contact }: { contact: Contact }) {
+  return (
+    <div className="contact-icon-links">
+      <LinkedInLink contact={contact} />
       {contact.email && (
-        <>
-          {" · "}
-          <a href={`mailto:${contact.email}`}>{contact.email}</a>
-        </>
+        <a
+          className="contact-icon-link"
+          href={`mailto:${contact.email}`}
+          aria-label={`Email ${contact.email}`}
+          title={contact.email}
+        >
+          <Mail size={16} aria-hidden="true" />
+        </a>
       )}
       {contact.phone && (
-        <>
-          {" · "}
-          <a href={`tel:${contact.phone}`}>{contact.phone}</a>
-        </>
+        <a
+          className="contact-icon-link"
+          href={`tel:${contact.phone}`}
+          aria-label={`Call ${contact.phone}`}
+          title={contact.phone}
+        >
+          <Phone size={16} aria-hidden="true" />
+        </a>
       )}
-    </p>
+    </div>
+  );
+}
+
+function ContactDetailHeader({ contact, tab }: { contact: Contact; tab: ContactTabSlug }) {
+  return (
+    <header className="contact-detail-header">
+      <div className="contact-detail-heading">
+        <h2 id={`contact-${contact.id}-name`}>
+          {contact.name} <span className="status">{contact.status}</span>
+        </h2>
+        <ContactIdentity contact={contact} />
+        <ContactIconLinks contact={contact} />
+      </div>
+      <div className="contact-detail-header-actions">
+        <ContactActions tab={tab} contactId={contact.id} statusChanges={statusChangesFor(contact)} />
+        <ContactOverflowMenu tab={tab} contactId={contact.id} name={contact.name} />
+      </div>
+    </header>
   );
 }
 
@@ -55,24 +121,6 @@ function ContactResearchList({ research }: { research: ContactResearchFact[] }) 
         </li>
       ))}
     </ul>
-  );
-}
-
-function linkedInPeopleSearchUrl(contact: Contact): string {
-  const keywords = `${contact.name} ${contact.companyName}`.trim();
-  return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(keywords)}`;
-}
-
-function OpenProfileLink({ contact }: { contact: Contact }) {
-  return (
-    <a
-      className="profile-link"
-      href={contact.linkedInUrl ?? linkedInPeopleSearchUrl(contact)}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {contact.linkedInUrl ? "Open profile" : "Find profile"}
-    </a>
   );
 }
 
@@ -117,11 +165,8 @@ function ContactMessageDraft({ contact, tab }: { contact: Contact; tab: ContactT
 export function ContactDetail({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTabSlug }) {
   return (
     <article className="item contact-detail" aria-labelledby={`contact-${contact.id}-name`}>
-      <div>
-        <h2 id={`contact-${contact.id}-name`}>
-          {contact.name} <span className="status">{contact.status}</span>
-        </h2>
-        <ContactDetails contact={contact} />
+      <ContactDetailHeader contact={contact} tab={tab} />
+      <div className="contact-detail-body">
         {contact.status === "Follow Up" && <FollowUpSuggestion reason={contact.followUpReason} />}
         {contact.jobAds && contact.jobAds.length > 0 && (
           <ul className="linked-ads">
@@ -131,15 +176,8 @@ export function ContactDetail({ contact, tab }: { contact: ContactWithJobAds; ta
           </ul>
         )}
         <ContactResearchList research={contact.research} />
-        <OpenProfileLink contact={contact} />
         {contact.email === null && <EmailAddressForm contactId={contact.id} />}
       </div>
-      <ContactActions
-        tab={tab}
-        contactId={contact.id}
-        name={contact.name}
-        statusChanges={statusChangesFor(contact)}
-      />
       <ContactMessageDraft contact={contact} tab={tab} />
     </article>
   );
