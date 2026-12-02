@@ -1,4 +1,5 @@
 import { ContactListLink } from "./contact-list-link";
+import { ContactStatusDot } from "./contact-status-dot";
 import { KeyboardNavigableContactList } from "./keyboard-navigable-contact-list";
 import { contactDetailPath, contactTabPath } from "./contact-tabs";
 import type { ContactTab, ContactWithJobAds } from "./contact-tabs";
@@ -13,7 +14,9 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
   return (
     <li>
       <ContactListLink href={contactDetailPath(tab.slug, contact.id)}>
-        <span className="contact-list-marker" aria-hidden="true" />
+        <span className="contact-list-marker">
+          {tab.showsStatusDots && <ContactStatusDot status={contact.status} />}
+        </span>
         <span className="contact-list-summary">
           <span className="contact-list-first-line">
             <span className="contact-list-channel" />

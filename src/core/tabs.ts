@@ -123,7 +123,9 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
 
     contactHistory() {
       contacts.enterDueFollowUps();
-      return visibleContacts().filter((contact) => !belongsInTabs(contact.status));
+      return visibleContacts()
+        .filter((contact) => !belongsInTabs(contact.status))
+        .sort((first, second) => second.statusChangedAt.localeCompare(first.statusChangedAt));
     },
   };
 
