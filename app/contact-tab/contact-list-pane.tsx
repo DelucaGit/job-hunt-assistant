@@ -76,7 +76,7 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
 export function ContactListPane({ tab, contacts }: { tab: ContactTab; contacts: ContactWithJobAds[] }) {
   return (
     <nav className="contact-list-pane" aria-label={`${tab.label} Contacts`}>
-      <h1 className="contact-list-heading">{tab.label}</h1>
+      <h1 className="tab-heading">{tab.label}</h1>
       {tab.statusFilters.length > 0 && <ContactStatusFilter statusFilters={tab.statusFilters} />}
       <StatusFilteredContactList
         tabPath={contactTabPath(tab.slug)}

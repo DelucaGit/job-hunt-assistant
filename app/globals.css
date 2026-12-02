@@ -524,6 +524,11 @@ a {
   }
 }
 
+.orphan-ads-page {
+  display: grid;
+  gap: var(--space-5);
+}
+
 .orphan-ad-list {
   list-style: none;
   margin: 0;
@@ -714,7 +719,7 @@ a {
   min-width: 0;
 }
 
-.contact-list-heading {
+.tab-heading {
   font-size: var(--font-size-xl);
 }
 

@@ -38,9 +38,7 @@ function OrphanAdRow({ ad }: { ad: OrphanAd }) {
   );
 }
 
-export default function OrphanAdsPage() {
-  const orphanAds = sharedAppCore().orphanAds();
-
+function OrphanAdList({ orphanAds }: { orphanAds: OrphanAd[] }) {
   if (orphanAds.length === 0) {
     return <p className="empty">No Orphan Ads yet. Press “Run now” to start a Daily Run.</p>;
   }
@@ -56,5 +54,16 @@ export default function OrphanAdsPage() {
       </ul>
       <MarkSeenOnLeave markSeen={markOrphanAdsSeen.bind(null, shownJobAdIds)} />
     </>
+  );
+}
+
+export default function OrphanAdsPage() {
+  return (
+    <section className="orphan-ads-page" aria-labelledby="orphan-ads-heading">
+      <h1 id="orphan-ads-heading" className="tab-heading">
+        Orphan Ads
+      </h1>
+      <OrphanAdList orphanAds={sharedAppCore().orphanAds()} />
+    </section>
   );
 }
