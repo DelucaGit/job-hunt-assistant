@@ -1,7 +1,7 @@
 import { Mail, Phone } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { draftChannelFor, statusChangesFor } from "@/core";
-import type { Contact, ContactResearchFact, FollowUpReason, JobAd } from "@/core";
+import type { Contact, ContactResearchFact, FollowUpReason, JobAd, SentMessage } from "@/core";
 import { LinkedInBadge } from "../channel-icons";
 import { ContactActions } from "../contact-actions";
 import { ContactOverflowMenu } from "../contact-overflow-menu";
@@ -160,11 +160,48 @@ function AboutThisPerson({ contact }: { contact: ContactWithJobAds }) {
   );
 }
 
+const sentDateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+function SentMessageItem({ message }: { message: SentMessage }) {
+  return (
+    <li>
+      <details>
+        <summary>
+          <time dateTime={message.sentAt}>{sentDateFormat.format(new Date(message.sentAt))}</time>
+          <span className="meta"> · {message.channel}</span>
+        </summary>
+        {message.subject && <p className="sent-message-subject">{message.subject}</p>}
+        <p className="sent-message-body">{message.body}</p>
+      </details>
+    </li>
+  );
+}
+
+function SentMessages({ contactId, messages }: { contactId: number; messages: SentMessage[] }) {
+  if (messages.length === 0) return null;
+  const headingId = `contact-${contactId}-sent-messages`;
+  return (
+    <section className="sent-messages" aria-labelledby={headingId}>
+      <h3 id={headingId}>Sent Messages</h3>
+      <ul>
+        {messages.map((message) => (
+          <SentMessageItem key={message.id} message={message} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTabSlug }) {
-  const aboutThisPerson = <AboutThisPerson contact={contact} />;
-  const channel = draftChannelFor(contact);
-  if (channel === null) return aboutThisPerson;
   const core = sharedAppCore();
+  const contextSections = (
+    <>
+      <AboutThisPerson contact={contact} />
+      <SentMessages contactId={contact.id} messages={core.sentMessages(contact.id)} />
+    </>
+  );
+  const channel = draftChannelFor(contact);
+  if (channel === null) return contextSections;
   const draft = core.messageDraft(contact.id);
   const initialDraft = draft && {
     subject: draft.subject,
@@ -180,7 +217,7 @@ function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: Con
       channel={channel}
       initialDraft={initialDraft}
       initialPastedProfile={core.pastedProfile(contact.id)}
-      contextSections={aboutThisPerson}
+      contextSections={contextSections}
     />
   );
 }

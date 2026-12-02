@@ -157,7 +157,7 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
     },
 
     sentMessages(contactId) {
-      return storage.listSentMessages(contactId);
+      return storage.listSentMessages(contactId).reverse();
     },
 
     pastedProfile(contactId) {

@@ -93,3 +93,21 @@ test("a Contact sent a LinkedIn Message waits seven days for a reply even withou
   expect(followUpTab(core)).toEqual([[bo.id, "Follow Up", "No reply"]]);
   await expect(core.markAccepted(bo.id)).rejects.toThrow();
 });
+
+test("a Contact's Sent Messages are listed newest first", async () => {
+  const { core, clock, jobAdSource } = createTestCore();
+  jobAdSource.publish(
+    aJobAdNaming({ name: "Anna Andersson", title: "Recruiter", email: "anna@example.se", phone: null }),
+  );
+  await core.runDaily();
+  const [anna] = core.adContacts();
+  const firstDraft = await core.generateMessageDraft(anna.id);
+  core.markSent(anna.id, { subject: firstDraft.subject, body: "Hi Anna" });
+
+  clock.advanceDays(7);
+  expect(followUpTab(core)).toEqual([[anna.id, "Follow Up", "No reply"]]);
+  const followUpDraft = await core.generateMessageDraft(anna.id);
+  core.markSent(anna.id, { subject: followUpDraft.subject, body: "Following up" });
+
+  expect(core.sentMessages(anna.id).map((message) => message.body)).toEqual(["Following up", "Hi Anna"]);
+});
