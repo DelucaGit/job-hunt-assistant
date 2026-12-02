@@ -9,8 +9,16 @@ import type { Profiles } from "./profiles";
 
 export type StartTab = "Follow Up" | "Ad Contacts";
 
+export type TabCounts = {
+  followUp: number;
+  adContacts: number;
+  coldContacts: number;
+  orphanAds: number;
+};
+
 export type Tabs = {
   startTab(): StartTab;
+  tabCounts(): TabCounts;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
@@ -32,18 +40,18 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
     return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
   }
 
-  function followUp(): HistoryContact[] {
-    contacts.enterDueFollowUps();
-    const ranking = profiles.ranking();
-    return visibleContacts()
-      .filter((contact) => contact.status === "Follow Up")
-      .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
-      .sort((first, second) => first.statusChangedAt.localeCompare(second.statusChangedAt));
-  }
-
-  return {
+  const tabs: Tabs = {
     startTab() {
-      return followUp().length > 0 ? "Follow Up" : "Ad Contacts";
+      return tabs.followUp().length > 0 ? "Follow Up" : "Ad Contacts";
+    },
+
+    tabCounts() {
+      return {
+        followUp: tabs.followUp().length,
+        adContacts: tabs.adContacts().length,
+        coldContacts: tabs.coldContacts().length,
+        orphanAds: tabs.orphanAds().length,
+      };
     },
 
     orphanAds() {
@@ -75,11 +83,20 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
         );
     },
 
-    followUp,
+    followUp() {
+      contacts.enterDueFollowUps();
+      const ranking = profiles.ranking();
+      return visibleContacts()
+        .filter((contact) => contact.status === "Follow Up")
+        .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
+        .sort((first, second) => first.statusChangedAt.localeCompare(second.statusChangedAt));
+    },
 
     contactHistory() {
       contacts.enterDueFollowUps();
       return visibleContacts().filter((contact) => !belongsInTabs(contact.status));
     },
   };
+
+  return tabs;
 }
