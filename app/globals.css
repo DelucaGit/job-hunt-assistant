@@ -337,59 +337,154 @@ a {
   color: var(--muted);
 }
 
+.settings-page,
+.companies {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--max-width-content);
+}
+
+.settings-page > h2,
+.companies > h2 {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-tight);
+}
+
+.settings-page > .meta,
+.companies > .meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.companies > h2:not(:first-child) {
+  margin-top: var(--space-8);
+}
+
 .settings-form {
   display: grid;
-  gap: 16px;
-  margin-top: 16px;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
 }
 
 .settings-form label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .settings-form label.checkbox {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-4);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  cursor: pointer;
 }
 
 .settings-form fieldset {
   display: grid;
-  gap: 12px;
+  gap: var(--space-5);
   margin: 0;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-md);
+}
+
+.settings-form legend {
+  padding: 0 var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .settings-form textarea,
 .settings-form select,
 .settings-form input:not([type="checkbox"]) {
   width: 100%;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+  transition:
+    border-color var(--duration-fast) var(--easing-default),
+    box-shadow var(--duration-fast) var(--easing-default);
+}
+
+.settings-form textarea {
+  resize: vertical;
+}
+
+.settings-form textarea::placeholder,
+.settings-form input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.settings-form textarea:focus,
+.settings-form select:focus,
+.settings-form input:not([type="checkbox"]):focus {
+  outline: none;
+  border-color: var(--color-border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.settings-form input[type="checkbox"] {
+  width: var(--space-6);
+  height: var(--space-6);
+  margin: 0;
+  accent-color: var(--color-accent-primary);
+  cursor: pointer;
+}
+
+.settings-form input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: var(--space-1);
 }
 
 .form-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-5);
 }
 
 .form-actions button {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--surface);
-  font: inherit;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--color-accent-primary);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-accent-primary);
+  color: var(--color-text-on-accent);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--easing-default);
+}
+
+.form-actions button:hover:not(:disabled) {
+  border-color: var(--color-accent-primary-hover);
+  background: var(--color-accent-primary-hover);
+}
+
+.form-actions button:active:not(:disabled) {
+  background: var(--color-accent-primary-active);
+}
+
+.form-actions button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .form-actions button:disabled {
@@ -399,11 +494,12 @@ a {
 
 .save-status {
   margin: 0;
-  color: var(--muted);
+  color: var(--color-status-success);
+  font-size: var(--font-size-sm);
 }
 
 .save-status-failed {
-  color: var(--danger);
+  color: var(--color-status-error);
 }
 
 .contact-actions {
@@ -426,19 +522,58 @@ a {
   cursor: pointer;
 }
 
-.companies {
-  display: grid;
-  gap: 12px;
-}
-
-.companies h2:not(:first-child) {
-  margin-top: 24px;
-}
-
 .company-form {
-  margin-top: 0;
+  margin-top: var(--space-2);
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   align-items: end;
+}
+
+.companies .list {
+  gap: var(--space-2);
+}
+
+.companies .item {
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-md);
+}
+
+.companies .item h2 {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+}
+
+.companies .item .meta {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.companies .action-button {
+  padding: var(--space-2) var(--space-5);
+  border-color: var(--color-border-input);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  transition: background-color var(--duration-fast) var(--easing-default);
+}
+
+.companies .action-button:hover {
+  background: var(--color-bg-hover);
+}
+
+.companies .action-button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.companies .action-button-danger {
+  color: var(--color-status-error);
 }
 
 .action-button-danger {
