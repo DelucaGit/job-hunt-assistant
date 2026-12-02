@@ -63,9 +63,9 @@ test("the Unseen count of Orphan Ads follows marking them seen", async () => {
     aFoundJobAd({ sourceId: "2", title: "Backend developer" }),
   );
   await core.runDaily();
-  expect(core.unseenCounts()).toMatchObject({ orphanAds: 2 });
+  expect(core.tabCounts()["Orphan Ads"].unseen).toBe(2);
 
   core.markOrphanAdsSeen([core.orphanAds()[0].id]);
 
-  expect(core.unseenCounts()).toMatchObject({ orphanAds: 1 });
+  expect(core.tabCounts()["Orphan Ads"].unseen).toBe(1);
 });

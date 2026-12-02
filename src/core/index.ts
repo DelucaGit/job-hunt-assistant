@@ -1,7 +1,7 @@
 export { createJobHuntCore } from "./job-hunt-core";
 export type { JobHuntCore, JobHuntCoreDependencies } from "./job-hunt-core";
 export type { ProfileSeed } from "./profiles";
-export type { ContactTabName, StartTab } from "./tabs";
+export type { ContactTabName, CountedTabName, StartTab, TabCount, TabCounts, TabName } from "./tabs";
 export type { AboutMe } from "./about-me";
 export type {
   DailyRunEnding,
@@ -54,7 +54,6 @@ export type {
   SentMessage,
   WrittenMessage,
 } from "./message-draft";
-export type { UnseenCounts, TabCounts } from "./tabs";
 export type { VoiceExample } from "./voice";
 export type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
 export {

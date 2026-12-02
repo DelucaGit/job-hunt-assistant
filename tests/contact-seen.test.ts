@@ -12,6 +12,10 @@ function idOf(contacts: NamedContact[], name: string): number {
   return contact.id;
 }
 
+function unseenOf(counts: Record<string, { unseen: number }>): Record<string, number> {
+  return Object.fromEntries(Object.entries(counts).map(([tab, count]) => [tab, count.unseen]));
+}
+
 function unseenByName(contacts: NamedContact[]): Record<string, boolean> {
   return Object.fromEntries(contacts.map((contact) => [contact.name, contact.isUnseen]));
 }
@@ -42,11 +46,11 @@ test("the Unseen counts of the contact tabs fall as Contacts are seen", async ()
   jobAdSource.publish(aFoundJobAd({ sourceId: "2", employerName: "Other AB", contactPersons: [bertil] }));
   await core.runDaily();
 
-  expect(core.unseenCounts()).toMatchObject({ followUp: 0, adContacts: 2, coldContacts: 0 });
+  expect(unseenOf(core.tabCounts())).toMatchObject({ "Follow Up": 0, "Ad Contacts": 2, "Cold Contacts": 0 });
 
   core.markContactSeen(idOf(core.adContacts(), "Bertil Berg"));
 
-  expect(core.unseenCounts()).toMatchObject({ followUp: 0, adContacts: 1, coldContacts: 0 });
+  expect(unseenOf(core.tabCounts())).toMatchObject({ "Follow Up": 0, "Ad Contacts": 1, "Cold Contacts": 0 });
 });
 
 test("a seen Contact that becomes due for Follow Up is Unseen again in the Follow Up tab", async () => {
@@ -61,5 +65,5 @@ test("a seen Contact that becomes due for Follow Up is Unseen again in the Follo
   clock.advanceDays(7);
 
   expect(core.followUp().map((contact) => [contact.name, contact.isUnseen])).toEqual([["Anna Andersson", true]]);
-  expect(core.unseenCounts()).toMatchObject({ followUp: 1 });
+  expect(core.tabCounts()["Follow Up"].unseen).toBe(1);
 });

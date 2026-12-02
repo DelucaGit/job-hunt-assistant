@@ -12,39 +12,21 @@ import {
   UserRound,
 } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
-import type { UnseenCounts, TabCounts } from "@/core";
+import type { TabCount, TabCounts } from "@/core";
 import { DailyRunCard } from "./daily-run-card";
 import { type MenuDestination, MobileMenu } from "./mobile-menu";
 import { SidebarLink } from "./sidebar-link";
 import type { ThemeChoice } from "./theme";
 import { ThemeControl } from "./theme-control";
 
-type SidebarDestination = { href: string; label: string; icon: LucideIcon; count?: number; unseenCount?: number };
+type SidebarDestination = { href: string; label: string; icon: LucideIcon; count?: TabCount };
 
-function workTabsWith(counts: TabCounts, unseenCounts: UnseenCounts): SidebarDestination[] {
+function workTabsWith(counts: TabCounts): SidebarDestination[] {
   return [
-    {
-      href: "/follow-up",
-      label: "Follow Up",
-      icon: MessageSquareReply,
-      count: counts.followUp,
-      unseenCount: unseenCounts.followUp,
-    },
-    {
-      href: "/ad-contacts",
-      label: "Ad Contacts",
-      icon: BriefcaseBusiness,
-      count: counts.adContacts,
-      unseenCount: unseenCounts.adContacts,
-    },
-    {
-      href: "/cold-contacts",
-      label: "Cold Contacts",
-      icon: Snowflake,
-      count: counts.coldContacts,
-      unseenCount: unseenCounts.coldContacts,
-    },
-    { href: "/orphan-ads", label: "Orphan Ads", icon: FileQuestionMark, count: counts.orphanAds, unseenCount: unseenCounts.orphanAds },
+    { href: "/follow-up", label: "Follow Up", icon: MessageSquareReply, count: counts["Follow Up"] },
+    { href: "/ad-contacts", label: "Ad Contacts", icon: BriefcaseBusiness, count: counts["Ad Contacts"] },
+    { href: "/cold-contacts", label: "Cold Contacts", icon: Snowflake, count: counts["Cold Contacts"] },
+    { href: "/orphan-ads", label: "Orphan Ads", icon: FileQuestionMark, count: counts["Orphan Ads"] },
   ];
 }
 
@@ -79,11 +61,11 @@ function SidebarGroup({
   );
 }
 
-function TabCount({ count, unseenCount = 0 }: { count: number; unseenCount?: number }) {
+function TabCountLabel({ count }: { count: TabCount }) {
   return (
     <span className="sidebar-count">
-      {count}
-      {unseenCount > 0 && <span className="sidebar-unseen-count"> · {unseenCount} new</span>}
+      {count.total}
+      {count.unseen > 0 && <span className="sidebar-unseen-count"> · {count.unseen} new</span>}
     </span>
   );
 }
@@ -99,7 +81,7 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
             icon={<destination.icon className="sidebar-link-icon" size={16} aria-hidden="true" />}
             trailing={
               destination.count === undefined ? undefined : (
-                <TabCount count={destination.count} unseenCount={destination.unseenCount} />
+                <TabCountLabel count={destination.count} />
               )
             }
           />
@@ -112,7 +94,7 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
 export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
   await connection();
   const core = sharedAppCore();
-  const workTabs = workTabsWith(core.tabCounts(), core.unseenCounts());
+  const workTabs = workTabsWith(core.tabCounts());
 
   return (
     <MobileMenu destinations={menuDestinationsOf([...workTabs, ...archiveTabs, ...settingsLinks])}>
