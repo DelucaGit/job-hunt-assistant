@@ -568,9 +568,57 @@ a {
 }
 
 .contact-list-marker {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   width: var(--space-4);
-  height: var(--space-4);
+  min-height: var(--space-4);
+}
+
+.contact-status-dot {
+  display: block;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--border-radius-full);
+  background: var(--contact-status-color);
+}
+
+.contact-status-dot-new {
+  --contact-status-color: var(--color-contact-new);
+}
+
+.contact-status-dot-follow-up {
+  --contact-status-color: var(--color-contact-follow-up);
+}
+
+.contact-status-dot-contacted {
+  --contact-status-color: var(--color-contact-contacted);
+}
+
+.contact-status-dot-accepted {
+  --contact-status-color: var(--color-contact-accepted);
+}
+
+.contact-status-dot-replied {
+  --contact-status-color: var(--color-contact-replied);
+}
+
+.contact-status-dot-dismissed {
+  --contact-status-color: var(--color-contact-dismissed);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .contact-list-summary {
