@@ -9,6 +9,8 @@ import type { Profiles } from "./profiles";
 
 export type StartTab = "Follow Up" | "Ad Contacts";
 
+export type ContactTabName = "Follow Up" | "Ad Contacts" | "Cold Contacts" | "History";
+
 export type TabCounts = {
   followUp: number;
   adContacts: number;
@@ -19,6 +21,7 @@ export type TabCounts = {
 export type Tabs = {
   startTab(): StartTab;
   tabCounts(): TabCounts;
+  contactTabOf(contactId: number): ContactTabName | null;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
@@ -52,6 +55,17 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
         coldContacts: tabs.coldContacts().length,
         orphanAds: tabs.orphanAds().length,
       };
+    },
+
+    contactTabOf(contactId) {
+      const contactsByTab: [ContactTabName, () => { id: number }[]][] = [
+        ["Follow Up", tabs.followUp],
+        ["Ad Contacts", tabs.adContacts],
+        ["Cold Contacts", tabs.coldContacts],
+        ["History", tabs.contactHistory],
+      ];
+      const found = contactsByTab.find(([, contactsIn]) => contactsIn().some((contact) => contact.id === contactId));
+      return found === undefined ? null : found[0];
     },
 
     orphanAds() {
