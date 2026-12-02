@@ -12,6 +12,7 @@ import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports"
 import { createProfiles } from "./profiles";
 import type { ProfileSeed } from "./profiles";
 import { createTabs } from "./tabs";
+import type { TabCounts } from "./tabs";
 import type { TargetProfile, TargetProfileInput } from "./target-profile";
 
 export type JobHuntCoreDependencies = {
@@ -27,6 +28,7 @@ export type JobHuntCore = {
   runDaily(): Promise<DailyRunResult>;
   runDailyIfDue(): Promise<ScheduledDailyRunOutcome>;
   dailyRunStatus(): DailyRunStatus;
+  tabCounts(): TabCounts;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
@@ -70,6 +72,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     runDaily: dailyRunner.runDaily,
     runDailyIfDue: dailyRunner.runDailyIfDue,
     dailyRunStatus: dailyRunner.dailyRunStatus,
+    tabCounts: tabs.tabCounts,
     orphanAds: tabs.orphanAds,
     adContacts: tabs.adContacts,
     coldContacts: tabs.coldContacts,

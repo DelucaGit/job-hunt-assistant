@@ -139,6 +139,13 @@ a {
   white-space: nowrap;
 }
 
+.sidebar-count {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 .sidebar-footer {
   margin-top: auto;
   padding: 0 var(--space-4);
