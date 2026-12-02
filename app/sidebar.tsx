@@ -12,20 +12,20 @@ import {
   UserRound,
 } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
-import type { TabCounts } from "@/core";
+import type { NewCounts, TabCounts } from "@/core";
 import { DailyRunCard } from "./daily-run-card";
 import { SidebarLink } from "./sidebar-link";
 import type { ThemeChoice } from "./theme";
 import { ThemeControl } from "./theme-control";
 
-type SidebarDestination = { href: string; label: string; icon: LucideIcon; count?: number };
+type SidebarDestination = { href: string; label: string; icon: LucideIcon; count?: number; newCount?: number };
 
-function workTabsWith(counts: TabCounts): SidebarDestination[] {
+function workTabsWith(counts: TabCounts, newCounts: NewCounts): SidebarDestination[] {
   return [
     { href: "/follow-up", label: "Follow Up", icon: MessageSquareReply, count: counts.followUp },
     { href: "/ad-contacts", label: "Ad Contacts", icon: BriefcaseBusiness, count: counts.adContacts },
     { href: "/cold-contacts", label: "Cold Contacts", icon: Snowflake, count: counts.coldContacts },
-    { href: "/orphan-ads", label: "Orphan Ads", icon: FileQuestionMark, count: counts.orphanAds },
+    { href: "/orphan-ads", label: "Orphan Ads", icon: FileQuestionMark, count: counts.orphanAds, newCount: newCounts.orphanAds },
   ];
 }
 
@@ -56,8 +56,13 @@ function SidebarGroup({
   );
 }
 
-function TabCount({ count }: { count: number }) {
-  return <span className="sidebar-count">{count}</span>;
+function TabCount({ count, newCount = 0 }: { count: number; newCount?: number }) {
+  return (
+    <span className="sidebar-count">
+      {count}
+      {newCount > 0 && <span className="sidebar-new-count"> · {newCount} new</span>}
+    </span>
+  );
 }
 
 function DestinationList({ destinations }: { destinations: SidebarDestination[] }) {
@@ -69,7 +74,11 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
             href={destination.href}
             label={destination.label}
             icon={<destination.icon className="sidebar-link-icon" size={16} aria-hidden="true" />}
-            trailing={destination.count === undefined ? undefined : <TabCount count={destination.count} />}
+            trailing={
+              destination.count === undefined ? undefined : (
+                <TabCount count={destination.count} newCount={destination.newCount} />
+              )
+            }
           />
         </li>
       ))}
@@ -79,7 +88,8 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
 
 export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
   await connection();
-  const workTabs = workTabsWith(sharedAppCore().tabCounts());
+  const core = sharedAppCore();
+  const workTabs = workTabsWith(core.tabCounts(), core.newCounts());
 
   return (
     <aside className="sidebar">
