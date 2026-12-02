@@ -1,15 +1,22 @@
+import { connection } from "next/server";
 import type { ReactNode } from "react";
-import { RunNowButton } from "./run-now-button";
+import { sharedAppCore } from "@/composition/shared-app-core";
+import type { TabCounts } from "@/core";
+import { DailyRunCard } from "./daily-run-card";
 import { SidebarLink } from "./sidebar-link";
+import type { ThemeChoice } from "./theme";
+import { ThemeControl } from "./theme-control";
 
-type SidebarDestination = { href: string; label: string };
+type SidebarDestination = { href: string; label: string; count?: number };
 
-const workTabs: SidebarDestination[] = [
-  { href: "/follow-up", label: "Follow Up" },
-  { href: "/ad-contacts", label: "Ad Contacts" },
-  { href: "/cold-contacts", label: "Cold Contacts" },
-  { href: "/orphan-ads", label: "Orphan Ads" },
-];
+function workTabsWith(counts: TabCounts): SidebarDestination[] {
+  return [
+    { href: "/follow-up", label: "Follow Up", count: counts.followUp },
+    { href: "/ad-contacts", label: "Ad Contacts", count: counts.adContacts },
+    { href: "/cold-contacts", label: "Cold Contacts", count: counts.coldContacts },
+    { href: "/orphan-ads", label: "Orphan Ads", count: counts.orphanAds },
+  ];
+}
 
 const archiveTabs: SidebarDestination[] = [{ href: "/history", label: "History" }];
 
@@ -38,19 +45,30 @@ function SidebarGroup({
   );
 }
 
+function TabCount({ count }: { count: number }) {
+  return <span className="sidebar-count">{count}</span>;
+}
+
 function DestinationList({ destinations }: { destinations: SidebarDestination[] }) {
   return (
     <ul className="sidebar-list">
       {destinations.map((destination) => (
         <li key={destination.href}>
-          <SidebarLink href={destination.href} label={destination.label} />
+          <SidebarLink
+            href={destination.href}
+            label={destination.label}
+            trailing={destination.count === undefined ? undefined : <TabCount count={destination.count} />}
+          />
         </li>
       ))}
     </ul>
   );
 }
 
-export function Sidebar() {
+export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
+  await connection();
+  const workTabs = workTabsWith(sharedAppCore().tabCounts());
+
   return (
     <aside className="sidebar">
       <p className="sidebar-brand">Job Hunt Assistant</p>
@@ -62,10 +80,11 @@ export function Sidebar() {
         </SidebarGroup>
         <SidebarGroup heading="Settings" headingId="sidebar-settings">
           <DestinationList destinations={settingsLinks} />
+          <ThemeControl initialChoice={themeChoice} />
         </SidebarGroup>
       </nav>
       <div className="sidebar-footer">
-        <RunNowButton />
+        <DailyRunCard />
       </div>
     </aside>
   );

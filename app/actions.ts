@@ -9,10 +9,12 @@ import type { FailedResult } from "./failed-result";
 export type DailyRunState =
   | { status: "idle" }
   | { status: "searching" }
-  | { status: "finished"; message: string }
+  | FinishedDailyRunState
   | FailedResult;
 
-const tryAgainLater = "Daily Run failed. Try again later.";
+export type FinishedDailyRunState = { status: "finished"; finishedAt: string; jobAdsFound: number };
+
+const dailyRunFailed = "Today's run failed.";
 
 function toDailyRunState(status: DailyRunStatus): DailyRunState {
   switch (status.state) {
@@ -21,23 +23,21 @@ function toDailyRunState(status: DailyRunStatus): DailyRunState {
     case "running":
       return { status: "searching" };
     case "failed":
-      return { status: "failed", message: tryAgainLater };
+      return { status: "failed", message: dailyRunFailed };
     case "finished":
-      return { status: "finished", message: `Daily Run finished: ${status.jobAdsFound} Job Ads found.` };
+      return { status: "finished", finishedAt: status.finishedAt, jobAdsFound: status.jobAdsFound };
   }
 }
 
 export async function runDailyNow(): Promise<DailyRunState> {
+  const core = sharedAppCore();
   try {
-    const result = await sharedAppCore().runDaily();
+    await core.runDaily();
     revalidatePath("/", "layout");
-    return {
-      status: "finished",
-      message: `Daily Run finished: ${result.jobAdsFound} Job Ads found, ${result.contactsAdded} new Contacts.`,
-    };
+    return toDailyRunState(core.dailyRunStatus());
   } catch (error) {
     console.error("Daily Run failed", error);
-    return { status: "failed", message: tryAgainLater };
+    return { status: "failed", message: dailyRunFailed };
   }
 }
 
