@@ -7,7 +7,15 @@ import type { OrphanAd } from "./job-ad";
 import type { Storage } from "./ports";
 import type { Profiles } from "./profiles";
 
+export type TabCounts = {
+  followUp: number;
+  adContacts: number;
+  coldContacts: number;
+  orphanAds: number;
+};
+
 export type Tabs = {
+  tabCounts(): TabCounts;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
@@ -29,7 +37,16 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
     return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
   }
 
-  return {
+  const tabs: Tabs = {
+    tabCounts() {
+      return {
+        followUp: tabs.followUp().length,
+        adContacts: tabs.adContacts().length,
+        coldContacts: tabs.coldContacts().length,
+        orphanAds: tabs.orphanAds().length,
+      };
+    },
+
     orphanAds() {
       return withoutBlockedJobAds(storage.listOrphanAds(), companies.blockedFilter()).sort(
         profiles.ranking().compareJobAds,
@@ -73,4 +90,6 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
       return visibleContacts().filter((contact) => !belongsInTabs(contact.status));
     },
   };
+
+  return tabs;
 }
