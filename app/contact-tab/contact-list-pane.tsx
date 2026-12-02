@@ -6,6 +6,12 @@ function bestJobAdTitleOf(contact: ContactWithJobAds): string | null {
   return contact.jobAds?.[0]?.title ?? null;
 }
 
+function timeSinceLabel(days: number): string {
+  if (days === 0) return "Today";
+  if (days === 1) return "1 day ago";
+  return `${days} days ago`;
+}
+
 function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTab }) {
   const bestJobAdTitle = bestJobAdTitleOf(contact);
 
@@ -21,7 +27,9 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
           </span>
           {bestJobAdTitle && <span className="contact-list-job-ad">{bestJobAdTitle}</span>}
         </span>
-        <span className="contact-list-trailing" />
+        <span className="contact-list-trailing">
+          {contact.daysSinceStatusChange !== undefined && timeSinceLabel(contact.daysSinceStatusChange)}
+        </span>
       </ContactListLink>
     </li>
   );

@@ -1,7 +1,7 @@
 import type { AboutMe } from "./about-me";
 import type { BlockedCompany, FoundCompany, TargetCompany } from "./company";
 import { createCompanyDirectory } from "./company-directory";
-import type { AdContact, ColdContact, HistoryContact } from "./contact";
+import type { AdContact, ColdContact, TimedContact } from "./contact";
 import { createContactTracking } from "./contact-tracking";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import { createDailyRunner } from "./daily-runner";
@@ -33,8 +33,8 @@ export type JobHuntCore = {
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
-  followUp(): HistoryContact[];
-  contactHistory(): HistoryContact[];
+  followUp(): TimedContact[];
+  contactHistory(): TimedContact[];
   markContacted(contactId: number): void;
   markAccepted(contactId: number): Promise<MessageDraft>;
   markReplied(contactId: number): void;
@@ -67,7 +67,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   const contacts = createContactTracking(storage, clock);
   const dailyRunner = createDailyRunner({ jobAdSources, agent, clock, storage, companies, profiles, contacts });
   const drafting = createMessageDrafting({ messageWriter, clock, storage, profiles, contacts });
-  const tabs = createTabs({ storage, companies, profiles, contacts });
+  const tabs = createTabs({ storage, companies, profiles, contacts, clock });
 
   return {
     runDaily: dailyRunner.runDaily,

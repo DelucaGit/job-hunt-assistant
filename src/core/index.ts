@@ -33,6 +33,7 @@ export type {
   FollowUpReason,
   FoundContact,
   HistoryContact,
+  TimedContact,
   IdentifiedContactPerson,
   IdentifiedFoundContact,
 } from "./contact";

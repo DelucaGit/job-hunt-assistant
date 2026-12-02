@@ -61,6 +61,10 @@ export type HistoryContact = Contact & {
   jobAds: JobAd[];
 };
 
+export type TimedContact = HistoryContact & {
+  daysSinceStatusChange: number;
+};
+
 export function preferredColdContactsFirst(first: FoundColdContact, second: FoundColdContact): number {
   return coldContactRoles.indexOf(first.role) - coldContactRoles.indexOf(second.role);
 }

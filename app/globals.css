@@ -619,6 +619,7 @@ a {
 .contact-list-trailing {
   color: var(--color-text-tertiary);
   font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
