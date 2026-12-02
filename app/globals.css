@@ -587,8 +587,21 @@ a {
   min-width: 0;
 }
 
+.contact-list-channel {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: center;
+  color: currentColor;
+}
+
 .contact-list-channel:empty {
   display: none;
+}
+
+.contact-list-channel-icon {
+  display: inline-flex;
 }
 
 .contact-list-name,
