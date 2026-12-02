@@ -1,6 +1,9 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { contactSearchUrlOf } from "@/core";
 import type { OrphanAd } from "@/core";
+import { MarkSeenOnLeave } from "../mark-seen-on-leave";
+import { NewDot } from "../new-dot";
+import { markOrphanAdsSeen } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +12,7 @@ function OrphanAdRow({ ad }: { ad: OrphanAd }) {
 
   return (
     <li className="orphan-ad-row">
-      <span className="orphan-ad-marker" />
+      <span className="orphan-ad-marker">{ad.isNew && <NewDot />}</span>
       <div className="orphan-ad-summary">
         <h2 className="orphan-ad-title">{ad.title}</h2>
         <p className="orphan-ad-meta">
@@ -42,11 +45,16 @@ export default function OrphanAdsPage() {
     return <p className="empty">No Orphan Ads yet. Press “Run now” to start a Daily Run.</p>;
   }
 
+  const shownJobAdIds = orphanAds.map((ad) => ad.id);
+
   return (
-    <ul className="orphan-ad-list">
-      {orphanAds.map((ad) => (
-        <OrphanAdRow key={ad.id} ad={ad} />
-      ))}
-    </ul>
+    <>
+      <ul className="orphan-ad-list">
+        {orphanAds.map((ad) => (
+          <OrphanAdRow key={ad.id} ad={ad} />
+        ))}
+      </ul>
+      <MarkSeenOnLeave markSeen={markOrphanAdsSeen.bind(null, shownJobAdIds)} />
+    </>
   );
 }

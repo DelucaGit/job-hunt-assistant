@@ -43,6 +43,7 @@ export interface Storage {
   listOpenJobAds(): StoredJobAd[];
   mergeJobAd(mergedJobAdId: number, keptJobAdId: number): void;
   closeJobAds(jobAdIds: number[], closedAt: string): void;
+  markJobAdsSeen(jobAdIds: number[], seenAt: string): void;
   linkKnownContact(identityKey: string, jobAdId: number): boolean;
   isKnownContact(identityKey: string): boolean;
   saveNewAdContact(contact: IdentifiedFoundContact, companyName: string, jobAdId: number, foundAt: string): void;
