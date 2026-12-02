@@ -111,3 +111,8 @@ export async function eraseContact(tab: ContactTabSlug, contactId: number): Prom
   revalidatePath("/", "layout");
   redirect(tabPath);
 }
+
+export async function markContactSeen(contactId: number): Promise<void> {
+  sharedAppCore().markContactSeen(contactId);
+  revalidatePath("/", "layout");
+}

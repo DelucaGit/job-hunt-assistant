@@ -3,7 +3,7 @@ import { BackToListLink } from "./back-to-list-link";
 import { ContactDetail } from "./contact-detail";
 import { ContactElsewhere } from "./contact-elsewhere";
 import { contactTabPath, contactTabWithSlug } from "./contact-tabs";
-import { RefreshAfterSeen } from "./refresh-after-seen";
+import { MarkSeenOnVisit } from "./mark-seen-on-visit";
 import type { ContactTabSlug } from "./contact-tabs";
 
 function BackToList({ slug }: { slug: ContactTabSlug }) {
@@ -20,12 +20,10 @@ function ContactDetailContent({ slug, contactId }: { slug: ContactTabSlug; conta
     return <ContactElsewhere slug={slug} contactId={id} currentTab={currentTab} />;
   }
 
-  core.markContactSeen(contact.id);
-
   return (
     <>
       <ContactDetail key={contact.id} contact={contact} tab={slug} />
-      {contact.isUnseen && <RefreshAfterSeen key={`seen-${contact.id}`} />}
+      {contact.isUnseen && <MarkSeenOnVisit key={`seen-${contact.id}`} contactId={contact.id} />}
     </>
   );
 }
