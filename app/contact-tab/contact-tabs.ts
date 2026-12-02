@@ -55,6 +55,11 @@ export function isContactTabSlug(value: string): value is ContactTabSlug {
   return contactTabNames.some((name) => tabs[name].slug === value);
 }
 
+export function knownContactTabPath(slug: string): string {
+  if (!isContactTabSlug(slug)) throw new Error(`Unknown contact tab: ${slug}`);
+  return contactTabPath(slug);
+}
+
 export function contactTabWithSlug(slug: string): ContactTab {
   const name = contactTabNames.find((candidate) => tabs[candidate].slug === slug);
   if (name === undefined) throw new Error(`Unknown contact tab: ${slug}`);

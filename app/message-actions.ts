@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { Channel, MessageDraft, MessageLanguage } from "@/core";
-import { contactTabPath, isContactTabSlug } from "./contact-tab/contact-tabs";
+import { knownContactTabPath } from "./contact-tab/contact-tabs";
 import type { ContactTabSlug } from "./contact-tab/contact-tabs";
 import type { FailedResult } from "./failed-result";
 
@@ -79,7 +79,7 @@ export async function markMessageSent(
   contactId: number,
   finalMessage: EditableDraft,
 ): Promise<MarkSentResult> {
-  if (!isContactTabSlug(tab)) throw new Error(`Unknown contact tab: ${tab}`);
+  const tabPath = knownContactTabPath(tab);
   try {
     sharedAppCore().markSent(contactId, { subject: finalMessage.subject, body: finalMessage.body });
   } catch (error) {
@@ -87,5 +87,5 @@ export async function markMessageSent(
     return { status: "failed", message: markSentFailedMessage };
   }
   revalidatePath("/", "layout");
-  redirect(contactTabPath(tab));
+  redirect(tabPath);
 }
