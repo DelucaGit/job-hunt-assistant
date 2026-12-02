@@ -24,16 +24,18 @@ export function createTestCore() {
   const agent = new FakeAgent();
   const messageWriter = new FakeMessageWriter();
   const clock = new ControllableClock(new Date("2026-12-01T07:00:00"));
-  const storage = createSqliteStorage(openDatabase(":memory:"));
-  const core = createJobHuntCore({
-    jobAdSources: [jobAdSource, careerPageSource],
-    agent,
-    messageWriter,
-    clock,
-    storage,
-    seed: testProfileSeed,
-  });
-  return { core, jobAdSource, careerPageSource, agent, messageWriter, clock };
+  const database = openDatabase(":memory:");
+  const coreOnSameDatabase = () =>
+    createJobHuntCore({
+      jobAdSources: [jobAdSource, careerPageSource],
+      agent,
+      messageWriter,
+      clock,
+      storage: createSqliteStorage(database),
+      seed: testProfileSeed,
+    });
+  const core = coreOnSameDatabase();
+  return { core, restartedCore: coreOnSameDatabase, jobAdSource, careerPageSource, agent, messageWriter, clock };
 }
 
 export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
