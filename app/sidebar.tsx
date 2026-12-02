@@ -1,36 +1,32 @@
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import {
-  BriefcaseBusiness,
-  Building2,
-  FileQuestionMark,
-  History,
-  type LucideIcon,
-  MessageSquareReply,
-  Snowflake,
-  Target,
-  UserRound,
-} from "lucide-react";
+import { Building2, type LucideIcon, Target, UserRound } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
-import type { TabCount, TabCounts } from "@/core";
+import type { CountedTabName, TabCount, TabCounts, TabName } from "@/core";
 import { DailyRunCard } from "./daily-run-card";
 import { type MenuDestination, MobileMenu } from "./mobile-menu";
 import { SidebarLink } from "./sidebar-link";
+import { tabNames, tabPath, tabs } from "./tabs";
 import type { ThemeChoice } from "./theme";
 import { ThemeControl } from "./theme-control";
 
 type SidebarDestination = { href: string; label: string; icon: LucideIcon; count?: TabCount };
 
-function workTabsWith(counts: TabCounts): SidebarDestination[] {
-  return [
-    { href: "/follow-up", label: "Follow Up", icon: MessageSquareReply, count: counts["Follow Up"] },
-    { href: "/ad-contacts", label: "Ad Contacts", icon: BriefcaseBusiness, count: counts["Ad Contacts"] },
-    { href: "/cold-contacts", label: "Cold Contacts", icon: Snowflake, count: counts["Cold Contacts"] },
-    { href: "/orphan-ads", label: "Orphan Ads", icon: FileQuestionMark, count: counts["Orphan Ads"] },
-  ];
+function isCountedTab(name: TabName, counts: TabCounts): name is CountedTabName {
+  return Object.hasOwn(counts, name);
 }
 
-const archiveTabs: SidebarDestination[] = [{ href: "/history", label: "History", icon: History }];
+function tabDestination(name: TabName, count?: TabCount): SidebarDestination {
+  return { href: tabPath(name), label: name, icon: tabs[name].icon, count };
+}
+
+function workTabsWith(counts: TabCounts): SidebarDestination[] {
+  return tabNames.filter((name) => isCountedTab(name, counts)).map((name) => tabDestination(name, counts[name]));
+}
+
+function archiveTabsWith(counts: TabCounts): SidebarDestination[] {
+  return tabNames.filter((name) => !isCountedTab(name, counts)).map((name) => tabDestination(name));
+}
 
 const settingsLinks: SidebarDestination[] = [
   { href: "/target-companies", label: "Target Companies", icon: Building2 },
@@ -94,7 +90,9 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
 export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
   await connection();
   const core = sharedAppCore();
-  const workTabs = workTabsWith(core.tabCounts());
+  const counts = core.tabCounts();
+  const workTabs = workTabsWith(counts);
+  const archiveTabs = archiveTabsWith(counts);
 
   return (
     <MobileMenu destinations={menuDestinationsOf([...workTabs, ...archiveTabs, ...settingsLinks])}>

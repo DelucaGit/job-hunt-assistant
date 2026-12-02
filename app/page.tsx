@@ -1,14 +1,9 @@
 import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
-import type { StartTab } from "@/core";
+import { tabPath } from "./tabs";
 
 export const dynamic = "force-dynamic";
 
-const startTabPaths: Record<StartTab, string> = {
-  "Follow Up": "/follow-up",
-  "Ad Contacts": "/ad-contacts",
-};
-
 export default function HomePage() {
-  redirect(startTabPaths[sharedAppCore().startTab()]);
+  redirect(tabPath(sharedAppCore().startTab()));
 }

@@ -1,46 +1,43 @@
-import type { Contact, ContactStatus, JobAd, JobHuntCore } from "@/core";
+import type { Contact, ContactStatus, ContactTabName, JobAd, JobHuntCore } from "@/core";
+import { tabs } from "../tabs";
+import type { TabSlug } from "../tabs";
 
 export type ContactWithJobAds = Contact & { jobAds?: JobAd[]; daysSinceStatusChange?: number };
 
-export type ContactTabSlug = "follow-up" | "ad-contacts" | "cold-contacts" | "history";
+export type ContactTabSlug = TabSlug<ContactTabName>;
 
-export type ContactTab = {
-  slug: ContactTabSlug;
-  label: string;
+type ContactTabDetails = {
   emptyMessage: string;
   showsStatusDots: boolean;
   statusFilters: ContactStatus[];
   contactsIn: (core: JobHuntCore) => ContactWithJobAds[];
 };
 
-export const contactTabs: Record<ContactTabSlug, ContactTab> = {
-  "follow-up": {
-    slug: "follow-up",
-    label: "Follow Up",
+export type ContactTab = ContactTabDetails & {
+  label: ContactTabName;
+  slug: ContactTabSlug;
+};
+
+const contactTabDetails: Record<ContactTabName, ContactTabDetails> = {
+  "Follow Up": {
     emptyMessage: "No Contacts need a Follow Up right now.",
     showsStatusDots: false,
     statusFilters: [],
     contactsIn: (core) => core.followUp(),
   },
-  "ad-contacts": {
-    slug: "ad-contacts",
-    label: "Ad Contacts",
+  "Ad Contacts": {
     emptyMessage: "No Ad Contacts yet.",
     showsStatusDots: false,
     statusFilters: [],
     contactsIn: (core) => core.adContacts(),
   },
-  "cold-contacts": {
-    slug: "cold-contacts",
-    label: "Cold Contacts",
+  "Cold Contacts": {
     emptyMessage: "No Cold Contacts yet.",
     showsStatusDots: false,
     statusFilters: [],
     contactsIn: (core) => core.coldContacts(),
   },
-  history: {
-    slug: "history",
-    label: "History",
+  History: {
     emptyMessage: "No Contacted, Accepted or Replied Contacts yet.",
     showsStatusDots: true,
     statusFilters: ["Contacted", "Accepted", "Replied"],
@@ -48,16 +45,28 @@ export const contactTabs: Record<ContactTabSlug, ContactTab> = {
   },
 };
 
+const contactTabNames = Object.keys(contactTabDetails) as ContactTabName[];
+
+export function contactTabNamed(name: ContactTabName): ContactTab {
+  return { ...contactTabDetails[name], label: name, slug: tabs[name].slug };
+}
+
+export function isContactTabSlug(value: string): value is ContactTabSlug {
+  return contactTabNames.some((name) => tabs[name].slug === value);
+}
+
+export function contactTabWithSlug(slug: string): ContactTab {
+  const name = contactTabNames.find((candidate) => tabs[candidate].slug === slug);
+  if (name === undefined) throw new Error(`Unknown contact tab: ${slug}`);
+  return contactTabNamed(name);
+}
+
 export function contactTabPath(slug: ContactTabSlug): string {
   return `/${slug}`;
 }
 
 export function contactDetailPath(slug: ContactTabSlug, contactId: number): string {
   return `${contactTabPath(slug)}/${contactId}`;
-}
-
-export function isContactTabSlug(value: string): value is ContactTabSlug {
-  return Object.hasOwn(contactTabs, value);
 }
 
 export const statusFilterParam = "status";

@@ -1,13 +1,7 @@
 import Link from "next/link";
 import type { ContactTabName } from "@/core";
-import { contactDetailPath, contactTabs } from "./contact-tabs";
-import type { ContactTab, ContactTabSlug } from "./contact-tabs";
-
-function contactTabNamed(name: ContactTabName): ContactTab {
-  const tab = Object.values(contactTabs).find((candidate) => candidate.label === name);
-  if (tab === undefined) throw new Error(`No Contact tab is named ${name}.`);
-  return tab;
-}
+import { contactDetailPath, contactTabNamed, contactTabWithSlug } from "./contact-tabs";
+import type { ContactTabSlug } from "./contact-tabs";
 
 export function ContactElsewhere({
   slug,
@@ -22,12 +16,10 @@ export function ContactElsewhere({
     return <p className="empty-contact-detail">This Contact was not found.</p>;
   }
 
-  const tabNow = contactTabNamed(currentTab);
-
   return (
     <p className="empty-contact-detail">
-      This Contact is no longer in {contactTabs[slug].label}.{" "}
-      <Link href={contactDetailPath(tabNow.slug, contactId)}>Open it in {tabNow.label}</Link>
+      This Contact is no longer in {contactTabWithSlug(slug).label}.{" "}
+      <Link href={contactDetailPath(contactTabNamed(currentTab).slug, contactId)}>Open it in {currentTab}</Link>
     </p>
   );
 }
