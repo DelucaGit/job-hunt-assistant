@@ -1,6 +1,7 @@
 export { createJobHuntCore } from "./job-hunt-core";
 export type { JobHuntCore, JobHuntCoreDependencies } from "./job-hunt-core";
 export type { ProfileSeed } from "./profiles";
+export type { StartTab } from "./tabs";
 export type { AboutMe } from "./about-me";
 export type {
   DailyRunEnding,

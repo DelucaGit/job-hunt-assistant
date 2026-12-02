@@ -7,6 +7,8 @@ import type { OrphanAd } from "./job-ad";
 import type { Storage } from "./ports";
 import type { Profiles } from "./profiles";
 
+export type StartTab = "Follow Up" | "Ad Contacts";
+
 export type TabCounts = {
   followUp: number;
   adContacts: number;
@@ -15,6 +17,7 @@ export type TabCounts = {
 };
 
 export type Tabs = {
+  startTab(): StartTab;
   tabCounts(): TabCounts;
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
@@ -38,6 +41,10 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
   }
 
   const tabs: Tabs = {
+    startTab() {
+      return tabs.followUp().length > 0 ? "Follow Up" : "Ad Contacts";
+    },
+
     tabCounts() {
       return {
         followUp: tabs.followUp().length,
