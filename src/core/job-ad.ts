@@ -32,7 +32,7 @@ export type StoredJobAd = JobAd & {
   closedAt: string | null;
 };
 
-export type OrphanAd = JobAd;
+export type OrphanAd = JobAd & { isNew: boolean };
 
 const minimumTitleSimilarity = 0.6;
 
