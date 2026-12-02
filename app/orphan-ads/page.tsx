@@ -5,16 +5,22 @@ import type { OrphanAd } from "@/core";
 export const dynamic = "force-dynamic";
 
 function OrphanAdRow({ ad }: { ad: OrphanAd }) {
+  const publishedDate = ad.publishedAt.slice(0, 10);
+
   return (
-    <li className="item">
-      <div>
-        <h2>{ad.title}</h2>
-        <p className="meta">
-          {ad.employerName}
-          {ad.location && ` · ${ad.location}`} · published {ad.publishedAt.slice(0, 10)}
+    <li className="orphan-ad-row">
+      <span className="orphan-ad-marker" />
+      <div className="orphan-ad-summary">
+        <h2 className="orphan-ad-title">{ad.title}</h2>
+        <p className="orphan-ad-meta">
+          <span>{ad.employerName}</span>
+          {ad.location && <span>{ad.location}</span>}
+          <span>
+            Published <time dateTime={publishedDate}>{publishedDate}</time>
+          </span>
         </p>
       </div>
-      <div className="actions">
+      <div className="orphan-ad-links">
         <a href={ad.adUrl} target="_blank" rel="noreferrer">
           View ad
         </a>
@@ -37,7 +43,7 @@ export default function OrphanAdsPage() {
   }
 
   return (
-    <ul className="list">
+    <ul className="orphan-ad-list">
       {orphanAds.map((ad) => (
         <OrphanAdRow key={ad.id} ad={ad} />
       ))}
