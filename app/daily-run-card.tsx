@@ -42,7 +42,10 @@ function countLabel(count: number, singular: string, plural: string): string {
 }
 
 function runSummary(state: FinishedDailyRunState): string {
-  return countLabel(state.jobAdsFound, "Job Ad", "Job Ads");
+  return [
+    countLabel(state.jobAdsFound, "Job Ad", "Job Ads"),
+    countLabel(state.contactsAdded, "Contact", "Contacts"),
+  ].join(", ");
 }
 
 function StatusDot({ tone }: { tone: "searching" | "finished" | "failed" | "idle" }) {

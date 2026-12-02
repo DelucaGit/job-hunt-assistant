@@ -7,17 +7,17 @@ export type ScheduledDailyRunOutcome = ({ ran: true } & DailyRunResult) | { ran:
 
 export type DailyRunRecord =
   | { runDate: string; state: "running"; startedAt: string }
-  | { runDate: string; state: "finished"; startedAt: string; finishedAt: string; jobAdsFound: number }
+  | ({ runDate: string; state: "finished"; startedAt: string; finishedAt: string } & DailyRunResult)
   | { runDate: string; state: "failed"; startedAt: string; finishedAt: string };
 
 export type DailyRunStatus =
   | { state: "not-run-today" }
   | { state: "running"; startedAt: string }
-  | { state: "finished"; finishedAt: string; jobAdsFound: number }
+  | ({ state: "finished"; finishedAt: string } & DailyRunResult)
   | { state: "failed" };
 
 export type DailyRunEnding =
-  | { state: "finished"; finishedAt: string; jobAdsFound: number }
+  | ({ state: "finished"; finishedAt: string } & DailyRunResult)
   | { state: "failed"; finishedAt: string };
 
 const longestDailyRunMilliseconds = 60 * 60 * 1000;
@@ -43,5 +43,10 @@ export function dailyRunStatusOf(record: DailyRunRecord | null, now: Date): Dail
   if (record.state === "failed") {
     return { state: "failed" };
   }
-  return { state: "finished", finishedAt: record.finishedAt, jobAdsFound: record.jobAdsFound };
+  return {
+    state: "finished",
+    finishedAt: record.finishedAt,
+    jobAdsFound: record.jobAdsFound,
+    contactsAdded: record.contactsAdded,
+  };
 }

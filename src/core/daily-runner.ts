@@ -274,6 +274,7 @@ export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyR
         state: "finished",
         finishedAt: clock.now().toISOString(),
         jobAdsFound: result.jobAdsFound,
+        contactsAdded: result.contactsAdded,
       });
       return result;
     } catch (error) {

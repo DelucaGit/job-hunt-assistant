@@ -35,3 +35,18 @@ test("a finished Daily Run reports when it finished and how many Job Ads it foun
   expect(new Date(status.finishedAt)).toEqual(new Date("2026-12-01T07:00:00"));
   expect(status.jobAdsFound).toBe(2);
 });
+
+test("a finished Daily Run reports the Job Ads found and the Contacts added, also after a restart", async () => {
+  const { core, jobAdSource, agent, restartedCore } = createTestCore();
+  agent.findRecruiterForEveryJobAd();
+  jobAdSource.publish(
+    aFoundJobAd({ sourceId: "1", employerName: "First AB" }),
+    aFoundJobAd({ sourceId: "2", employerName: "Second AB" }),
+    aFoundJobAd({ sourceId: "3", employerName: "Third AB" }),
+  );
+
+  await core.runDaily();
+
+  expect(core.dailyRunStatus()).toMatchObject({ state: "finished", jobAdsFound: 3, contactsAdded: 3 });
+  expect(restartedCore().dailyRunStatus()).toMatchObject({ state: "finished", jobAdsFound: 3, contactsAdded: 3 });
+});

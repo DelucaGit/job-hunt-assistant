@@ -131,6 +131,7 @@ const migrations: string[] = [
    END
    WHERE status = 'Follow Up';`,
   `CREATE INDEX contacts_by_status_and_status_change ON contacts (status, status_changed_at);`,
+  `ALTER TABLE daily_runs ADD COLUMN contacts_added INTEGER;`,
 ];
 
 export function migrate(database: DatabaseSync): void {

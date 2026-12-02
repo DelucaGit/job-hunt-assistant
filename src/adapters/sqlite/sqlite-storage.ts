@@ -174,6 +174,7 @@ type DailyRunRow = {
   started_at: string;
   finished_at: string | null;
   job_ads_found: number | null;
+  contacts_added: number | null;
 };
 
 function toDailyRunRecord(row: DailyRunRow): DailyRunRecord {
@@ -186,7 +187,14 @@ function toDailyRunRecord(row: DailyRunRow): DailyRunRecord {
   if (row.state === "failed") {
     return { runDate, state: "failed", startedAt, finishedAt };
   }
-  return { runDate, state: "finished", startedAt, finishedAt, jobAdsFound: row.job_ads_found ?? 0 };
+  return {
+    runDate,
+    state: "finished",
+    startedAt,
+    finishedAt,
+    jobAdsFound: row.job_ads_found ?? 0,
+    contactsAdded: row.contacts_added ?? 0,
+  };
 }
 
 function toContactWithJobAds(
@@ -394,11 +402,14 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       state = 'running',
       started_at = excluded.started_at,
       finished_at = NULL,
-      job_ads_found = NULL
+      job_ads_found = NULL,
+      contacts_added = NULL
   `);
-  const updateDailyRunEnding = database.prepare(
-    "UPDATE daily_runs SET state = :state, finished_at = :finishedAt, job_ads_found = :jobAdsFound WHERE run_date = :runDate",
-  );
+  const updateDailyRunEnding = database.prepare(`
+    UPDATE daily_runs
+    SET state = :state, finished_at = :finishedAt, job_ads_found = :jobAdsFound, contacts_added = :contactsAdded
+    WHERE run_date = :runDate
+  `);
 
   const selectCompanies = database.prepare("SELECT * FROM companies ORDER BY name");
   const selectCompany = database.prepare("SELECT * FROM companies WHERE id = :companyId");
@@ -684,6 +695,7 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
         state: ending.state,
         finishedAt: ending.finishedAt,
         jobAdsFound: ending.state === "finished" ? ending.jobAdsFound : null,
+        contactsAdded: ending.state === "finished" ? ending.contactsAdded : null,
       });
     },
   };
