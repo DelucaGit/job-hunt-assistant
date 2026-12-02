@@ -28,8 +28,6 @@ export type GenerateDraftResult = { status: "ready"; draft: ShownDraft } | Faile
 
 export type SavePastedProfileResult = { status: "saved" } | FailedResult;
 
-export type MarkSentResult = FailedResult;
-
 const draftFailedMessage = "Could not write a Message Draft right now. Try again later.";
 const markSentFailedMessage = "Could not save the Sent Message. Try again.";
 const pastedProfileFailedMessage = "Could not save the Pasted Profile. Try again.";
@@ -78,7 +76,7 @@ export async function markMessageSent(
   tab: ContactTabSlug,
   contactId: number,
   finalMessage: EditableDraft,
-): Promise<MarkSentResult> {
+): Promise<FailedResult> {
   const tabPath = knownContactTabPath(tab);
   try {
     sharedAppCore().markSent(contactId, { subject: finalMessage.subject, body: finalMessage.body });
