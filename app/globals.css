@@ -699,7 +699,9 @@ a {
 }
 
 .contact-list-marker {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: var(--space-4);
   height: var(--space-4);
 }

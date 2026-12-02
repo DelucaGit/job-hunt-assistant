@@ -66,6 +66,7 @@ type ContactRow = {
   accepted_at: string | null;
   follow_up_reason: FollowUpReason | null;
   latest_sent_channel: Channel | null;
+  seen_at: string | null;
 };
 
 type CompanyRow = {
@@ -223,6 +224,7 @@ function toContactWithJobAds(
     acceptedAt: row.accepted_at,
     followUpReason: row.follow_up_reason,
     latestSentChannel: row.latest_sent_channel,
+    isNew: row.seen_at === null,
     jobAds,
   };
 }
@@ -338,6 +340,9 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const deleteContact = database.prepare("DELETE FROM contacts WHERE id = :contactId");
   const updateContactLastActivity = database.prepare(
     "UPDATE contacts SET last_activity_at = max(last_activity_at, :activeAt) WHERE id = :contactId",
+  );
+  const updateContactSeenAt = database.prepare(
+    "UPDATE contacts SET seen_at = :seenAt WHERE id = :contactId AND seen_at IS NULL",
   );
   const selectContactsLastActiveBefore = database.prepare(
     `SELECT ${contactColumns} FROM contacts
@@ -580,6 +585,10 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
 
     recordContactActivity(contactId: number, activeAt: string) {
       updateContactLastActivity.run({ contactId, activeAt });
+    },
+
+    markContactSeen(contactId: number, seenAt: string) {
+      updateContactSeenAt.run({ contactId, seenAt });
     },
 
     listContactsLastActiveBefore(statuses: ContactStatus[], before: string) {

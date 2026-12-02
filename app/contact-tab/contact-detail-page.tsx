@@ -2,6 +2,7 @@ import { sharedAppCore } from "@/composition/shared-app-core";
 import { ContactDetail } from "./contact-detail";
 import { ContactElsewhere } from "./contact-elsewhere";
 import { contactTabs } from "./contact-tabs";
+import { RefreshAfterSeen } from "./refresh-after-seen";
 import type { ContactTabSlug } from "./contact-tabs";
 
 export function ContactDetailPage({ slug, contactId }: { slug: ContactTabSlug; contactId: string }) {
@@ -14,5 +15,12 @@ export function ContactDetailPage({ slug, contactId }: { slug: ContactTabSlug; c
     return <ContactElsewhere slug={slug} contactId={id} currentTab={currentTab} />;
   }
 
-  return <ContactDetail key={contact.id} contact={contact} tab={slug} />;
+  core.markContactSeen(contact.id);
+
+  return (
+    <>
+      <ContactDetail key={contact.id} contact={contact} tab={slug} />
+      {contact.isNew && <RefreshAfterSeen key={`seen-${contact.id}`} />}
+    </>
+  );
 }

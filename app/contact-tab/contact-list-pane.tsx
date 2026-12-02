@@ -1,3 +1,4 @@
+import { NewDot } from "../new-dot";
 import { ContactListLink } from "./contact-list-link";
 import { contactDetailPath } from "./contact-tabs";
 import type { ContactTab, ContactWithJobAds } from "./contact-tabs";
@@ -12,7 +13,7 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
   return (
     <li>
       <ContactListLink href={contactDetailPath(tab.slug, contact.id)}>
-        <span className="contact-list-marker" aria-hidden="true" />
+        <span className="contact-list-marker">{contact.isNew && <NewDot />}</span>
         <span className="contact-list-summary">
           <span className="contact-list-first-line">
             <span className="contact-list-channel" />

@@ -59,6 +59,7 @@ export interface Storage {
   saveContactEmail(contactId: number, email: string): void;
   deleteContactAndSuppress(contactId: number, suppressionMarkers: string[]): void;
   recordContactActivity(contactId: number, activeAt: string): void;
+  markContactSeen(contactId: number, seenAt: string): void;
   listContactsLastActiveBefore(statuses: ContactStatus[], before: string): HistoryContact[];
   listContactsStatusChangedBefore(statuses: ContactStatus[], before: string): HistoryContact[];
   deleteContactResearchAndPastedProfile(contactId: number): void;

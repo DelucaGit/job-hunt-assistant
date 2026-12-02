@@ -22,9 +22,27 @@ type SidebarDestination = { href: string; label: string; icon: LucideIcon; count
 
 function workTabsWith(counts: TabCounts, newCounts: NewCounts): SidebarDestination[] {
   return [
-    { href: "/follow-up", label: "Follow Up", icon: MessageSquareReply, count: counts.followUp },
-    { href: "/ad-contacts", label: "Ad Contacts", icon: BriefcaseBusiness, count: counts.adContacts },
-    { href: "/cold-contacts", label: "Cold Contacts", icon: Snowflake, count: counts.coldContacts },
+    {
+      href: "/follow-up",
+      label: "Follow Up",
+      icon: MessageSquareReply,
+      count: counts.followUp,
+      newCount: newCounts.followUp,
+    },
+    {
+      href: "/ad-contacts",
+      label: "Ad Contacts",
+      icon: BriefcaseBusiness,
+      count: counts.adContacts,
+      newCount: newCounts.adContacts,
+    },
+    {
+      href: "/cold-contacts",
+      label: "Cold Contacts",
+      icon: Snowflake,
+      count: counts.coldContacts,
+      newCount: newCounts.coldContacts,
+    },
     { href: "/orphan-ads", label: "Orphan Ads", icon: FileQuestionMark, count: counts.orphanAds, newCount: newCounts.orphanAds },
   ];
 }

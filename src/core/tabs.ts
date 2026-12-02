@@ -19,6 +19,9 @@ export type TabCounts = {
 };
 
 export type NewCounts = {
+  followUp: number;
+  adContacts: number;
+  coldContacts: number;
   orphanAds: number;
 };
 
@@ -79,6 +82,9 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
 
     newCounts() {
       return {
+        followUp: countNew(tabs.followUp()),
+        adContacts: countNew(tabs.adContacts()),
+        coldContacts: countNew(tabs.coldContacts()),
         orphanAds: countNew(tabs.orphanAds()),
       };
     },
