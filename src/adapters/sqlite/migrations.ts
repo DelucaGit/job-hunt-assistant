@@ -134,6 +134,8 @@ const migrations: string[] = [
   `ALTER TABLE daily_runs ADD COLUMN contacts_added INTEGER;`,
   `ALTER TABLE job_ads ADD COLUMN seen_at TEXT;
    UPDATE job_ads SET seen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`,
+  `ALTER TABLE contacts ADD COLUMN seen_at TEXT;
+   UPDATE contacts SET seen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`,
 ];
 
 export function migrate(database: DatabaseSync): void {

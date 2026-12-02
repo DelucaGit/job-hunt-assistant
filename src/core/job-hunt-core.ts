@@ -38,6 +38,7 @@ export type JobHuntCore = {
   coldContacts(): ColdContact[];
   followUp(): TimedContact[];
   contactHistory(): TimedContact[];
+  markContactSeen(contactId: number): void;
   markContacted(contactId: number): void;
   markAccepted(contactId: number): Promise<MessageDraft>;
   markReplied(contactId: number): void;
@@ -90,6 +91,11 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     coldContacts: tabs.coldContacts,
     followUp: tabs.followUp,
     contactHistory: tabs.contactHistory,
+
+    markContactSeen(contactId) {
+      storage.markContactSeen(contactId, clock.now().toISOString());
+    },
+
     markContacted: contacts.markContacted,
 
     async markAccepted(contactId) {

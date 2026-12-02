@@ -63,9 +63,9 @@ test("the new count of Orphan Ads follows marking them seen", async () => {
     aFoundJobAd({ sourceId: "2", title: "Backend developer" }),
   );
   await core.runDaily();
-  expect(core.newCounts()).toEqual({ orphanAds: 2 });
+  expect(core.newCounts()).toMatchObject({ orphanAds: 2 });
 
   core.markOrphanAdsSeen([core.orphanAds()[0].id]);
 
-  expect(core.newCounts()).toEqual({ orphanAds: 1 });
+  expect(core.newCounts()).toMatchObject({ orphanAds: 1 });
 });
