@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { Mail, Phone } from "lucide-react";
+import { LinkedInBadge } from "../channel-icons";
 import { ContactListLink } from "./contact-list-link";
 import { ContactStatusDot } from "./contact-status-dot";
 import { KeyboardNavigableContactList } from "./keyboard-navigable-contact-list";
@@ -6,6 +9,36 @@ import type { ContactTab, ContactWithJobAds } from "./contact-tabs";
 
 function bestJobAdTitleOf(contact: ContactWithJobAds): string | null {
   return contact.jobAds?.[0]?.title ?? null;
+}
+
+function ChannelIcon({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="contact-list-channel-icon" role="img" aria-label={label} title={label}>
+      {children}
+    </span>
+  );
+}
+
+function ContactChannels({ contact }: { contact: ContactWithJobAds }) {
+  return (
+    <span className="contact-list-channel">
+      {contact.linkedInUrl && (
+        <ChannelIcon label="Has LinkedIn">
+          <LinkedInBadge />
+        </ChannelIcon>
+      )}
+      {contact.email && (
+        <ChannelIcon label="Has email">
+          <Mail size={16} aria-hidden="true" />
+        </ChannelIcon>
+      )}
+      {contact.phone && (
+        <ChannelIcon label="Has phone">
+          <Phone size={16} aria-hidden="true" />
+        </ChannelIcon>
+      )}
+    </span>
+  );
 }
 
 function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTab }) {
@@ -19,7 +52,7 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
         </span>
         <span className="contact-list-summary">
           <span className="contact-list-first-line">
-            <span className="contact-list-channel" />
+            <ContactChannels contact={contact} />
             <span className="contact-list-name">{contact.name}</span>
             {contact.companyName && <span className="contact-list-company">{contact.companyName}</span>}
           </span>
