@@ -1,6 +1,6 @@
 import type { Contact, JobAd, JobHuntCore } from "@/core";
 
-export type ContactWithJobAds = Contact & { jobAds?: JobAd[] };
+export type ContactWithJobAds = Contact & { jobAds?: JobAd[]; daysSinceStatusChange?: number };
 
 export type ContactTabSlug = "follow-up" | "ad-contacts" | "cold-contacts" | "history";
 

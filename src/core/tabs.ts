@@ -1,10 +1,10 @@
 import { withoutBlockedCompanies, withoutBlockedJobAds } from "./company-directory";
 import type { CompanyDirectory } from "./company-directory";
-import type { AdContact, ColdContact, HistoryContact } from "./contact";
-import { belongsInTabs } from "./contact-status";
+import type { AdContact, ColdContact, HistoryContact, TimedContact } from "./contact";
+import { belongsInTabs, wholeDaysSinceStatusChange } from "./contact-status";
 import type { ContactTracking } from "./contact-tracking";
 import type { OrphanAd } from "./job-ad";
-import type { Storage } from "./ports";
+import type { Clock, Storage } from "./ports";
 import type { Profiles } from "./profiles";
 
 export type StartTab = "Follow Up" | "Ad Contacts";
@@ -30,8 +30,8 @@ export type Tabs = {
   orphanAds(): OrphanAd[];
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
-  followUp(): HistoryContact[];
-  contactHistory(): HistoryContact[];
+  followUp(): TimedContact[];
+  contactHistory(): TimedContact[];
 };
 
 export type TabsDependencies = {
@@ -39,6 +39,7 @@ export type TabsDependencies = {
   companies: CompanyDirectory;
   profiles: Profiles;
   contacts: ContactTracking;
+  clock: Clock;
 };
 
 function countNew(items: { isNew: boolean }[]): number {
@@ -46,10 +47,14 @@ function countNew(items: { isNew: boolean }[]): number {
 }
 
 export function createTabs(dependencies: TabsDependencies): Tabs {
-  const { storage, companies, profiles, contacts } = dependencies;
+  const { storage, companies, profiles, contacts, clock } = dependencies;
 
   function visibleContacts(): HistoryContact[] {
     return withoutBlockedCompanies(storage.listAllContacts(), companies.blockedFilter());
+  }
+
+  function timed(contact: HistoryContact): TimedContact {
+    return { ...contact, daysSinceStatusChange: wholeDaysSinceStatusChange(contact, clock.now()) };
   }
 
   const tabs: Tabs = {
@@ -118,14 +123,16 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
       return visibleContacts()
         .filter((contact) => contact.status === "Follow Up")
         .map((contact) => ({ ...contact, jobAds: contact.jobAds.sort(ranking.compareJobAds) }))
-        .sort((first, second) => first.statusChangedAt.localeCompare(second.statusChangedAt));
+        .sort((first, second) => first.statusChangedAt.localeCompare(second.statusChangedAt))
+        .map(timed);
     },
 
     contactHistory() {
       contacts.enterDueFollowUps();
       return visibleContacts()
         .filter((contact) => !belongsInTabs(contact.status))
-        .sort((first, second) => second.statusChangedAt.localeCompare(first.statusChangedAt));
+        .sort((first, second) => second.statusChangedAt.localeCompare(first.statusChangedAt))
+        .map(timed);
     },
   };
 
