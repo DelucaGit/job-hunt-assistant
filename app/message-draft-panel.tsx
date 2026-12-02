@@ -6,6 +6,7 @@ import type { Channel } from "@/core";
 import { DraftRewriteControls } from "./draft-rewrite-controls";
 import { generateMessageDraft, markMessageSent, rewriteMessageDraft } from "./message-actions";
 import type { DraftRewriteChoice, EditableDraft, GenerateDraftResult, ShownDraft } from "./message-actions";
+import type { ContactTabSlug } from "./contact-tab/contact-tabs";
 import { PastedProfileBox } from "./pasted-profile-box";
 
 function useCopyFeedback() {
@@ -65,11 +66,13 @@ function sentMessageOf(draft: ShownDraft): EditableDraft {
 }
 
 export function MessageDraftPanel({
+  tab,
   contactId,
   channel,
   initialDraft,
   initialPastedProfile,
 }: {
+  tab: ContactTabSlug;
   contactId: number;
   channel: Channel;
   initialDraft: ShownDraft | null;
@@ -100,8 +103,8 @@ export function MessageDraftPanel({
   function markSent(finalMessage: EditableDraft) {
     setFailure(null);
     startSaving(async () => {
-      const result = await markMessageSent(contactId, finalMessage);
-      if (result.status === "failed") setFailure(result.message);
+      const result = await markMessageSent(tab, contactId, finalMessage);
+      setFailure(result.message);
     });
   }
 

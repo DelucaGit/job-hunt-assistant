@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import type { StatusChange } from "@/core";
 import { changeContactStatus, eraseContact } from "./actions";
+import type { ContactTabSlug } from "./contact-tab/contact-tabs";
 
 const buttonLabels: Record<StatusChange, string> = {
   Contacted: "Mark Contacted",
@@ -17,10 +18,12 @@ function confirmErase(event: FormEvent<HTMLFormElement>, name: string) {
 }
 
 export function ContactActions({
+  tab,
   contactId,
   name,
   statusChanges,
 }: {
+  tab: ContactTabSlug;
   contactId: number;
   name: string;
   statusChanges: StatusChange[];
@@ -28,13 +31,13 @@ export function ContactActions({
   return (
     <div className="actions contact-actions">
       {statusChanges.map((change) => (
-        <form key={change} action={changeContactStatus.bind(null, contactId, change)}>
+        <form key={change} action={changeContactStatus.bind(null, tab, contactId, change)}>
           <button type="submit" className="action-button">
             {buttonLabels[change]}
           </button>
         </form>
       ))}
-      <form action={eraseContact.bind(null, contactId)} onSubmit={(event) => confirmErase(event, name)}>
+      <form action={eraseContact.bind(null, tab, contactId)} onSubmit={(event) => confirmErase(event, name)}>
         <button type="submit" className="action-button action-button-danger">
           Erase everything about this person
         </button>

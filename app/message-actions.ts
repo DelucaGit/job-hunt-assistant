@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { Channel, MessageDraft, MessageLanguage } from "@/core";
+import { contactTabPath, isContactTabSlug } from "./contact-tab/contact-tabs";
+import type { ContactTabSlug } from "./contact-tab/contact-tabs";
 import type { FailedResult } from "./failed-result";
 
 export type EditableDraft = {
@@ -25,7 +28,7 @@ export type GenerateDraftResult = { status: "ready"; draft: ShownDraft } | Faile
 
 export type SavePastedProfileResult = { status: "saved" } | FailedResult;
 
-export type MarkSentResult = { status: "sent" } | FailedResult;
+export type MarkSentResult = FailedResult;
 
 const draftFailedMessage = "Could not write a Message Draft right now. Try again later.";
 const markSentFailedMessage = "Could not save the Sent Message. Try again.";
@@ -71,7 +74,12 @@ export async function savePastedProfile(contactId: number, text: string): Promis
   }
 }
 
-export async function markMessageSent(contactId: number, finalMessage: EditableDraft): Promise<MarkSentResult> {
+export async function markMessageSent(
+  tab: ContactTabSlug,
+  contactId: number,
+  finalMessage: EditableDraft,
+): Promise<MarkSentResult> {
+  if (!isContactTabSlug(tab)) throw new Error(`Unknown contact tab: ${tab}`);
   try {
     sharedAppCore().markSent(contactId, { subject: finalMessage.subject, body: finalMessage.body });
   } catch (error) {
@@ -79,5 +87,5 @@ export async function markMessageSent(contactId: number, finalMessage: EditableD
     return { status: "failed", message: markSentFailedMessage };
   }
   revalidatePath("/", "layout");
-  return { status: "sent" };
+  redirect(contactTabPath(tab));
 }

@@ -268,6 +268,89 @@ a {
   color: var(--muted);
 }
 
+.contact-tab {
+  display: grid;
+  grid-template-columns: var(--width-list-pane) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.contact-list-pane {
+  position: sticky;
+  top: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-height: calc(100vh - 2 * var(--space-7));
+  min-width: 0;
+}
+
+.contact-list-heading {
+  font-size: var(--font-size-xl);
+}
+
+.contact-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.contact-list-link {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.contact-list-link:hover {
+  background: var(--color-bg-hover);
+}
+
+.contact-list-link:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.contact-list-link[aria-current="page"] {
+  background: var(--color-bg-selected);
+}
+
+.contact-list-name {
+  font-weight: var(--font-weight-medium);
+}
+
+.contact-list-company {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.contact-detail-pane {
+  min-width: 0;
+}
+
+.empty-contact-detail {
+  margin: 0;
+  padding: var(--space-9) var(--space-6);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .contact-tab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contact-list-pane {
+    position: static;
+    max-height: none;
+  }
+}
+
 .settings-form {
   display: grid;
   gap: 16px;
