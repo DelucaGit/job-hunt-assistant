@@ -4,6 +4,8 @@ import { sharedAppCore } from "@/composition/shared-app-core";
 import type { TabCounts } from "@/core";
 import { RunNowButton } from "./run-now-button";
 import { SidebarLink } from "./sidebar-link";
+import type { ThemeChoice } from "./theme";
+import { ThemeControl } from "./theme-control";
 
 type SidebarDestination = { href: string; label: string; count?: number };
 
@@ -63,7 +65,7 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
   );
 }
 
-export async function Sidebar() {
+export async function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
   await connection();
   const workTabs = workTabsWith(sharedAppCore().tabCounts());
 
@@ -78,6 +80,7 @@ export async function Sidebar() {
         </SidebarGroup>
         <SidebarGroup heading="Settings" headingId="sidebar-settings">
           <DestinationList destinations={settingsLinks} />
+          <ThemeControl initialChoice={themeChoice} />
         </SidebarGroup>
       </nav>
       <div className="sidebar-footer">
