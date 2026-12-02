@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { RunNowButton } from "./run-now-button";
 import { SidebarLink } from "./sidebar-link";
+import type { ThemeChoice } from "./theme";
+import { ThemeControl } from "./theme-control";
 
 type SidebarDestination = { href: string; label: string };
 
@@ -50,7 +52,7 @@ function DestinationList({ destinations }: { destinations: SidebarDestination[] 
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ themeChoice }: { themeChoice: ThemeChoice }) {
   return (
     <aside className="sidebar">
       <p className="sidebar-brand">Job Hunt Assistant</p>
@@ -62,6 +64,7 @@ export function Sidebar() {
         </SidebarGroup>
         <SidebarGroup heading="Settings" headingId="sidebar-settings">
           <DestinationList destinations={settingsLinks} />
+          <ThemeControl initialChoice={themeChoice} />
         </SidebarGroup>
       </nav>
       <div className="sidebar-footer">
