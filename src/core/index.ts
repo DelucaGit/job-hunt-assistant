@@ -39,8 +39,17 @@ export type {
 } from "./contact";
 export { allowedStatusChanges, statusChangesFor } from "./contact-status";
 export type { StatusChange } from "./contact-status";
-export { contactSearchUrlOf } from "./job-ad";
-export type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd, StoredJobAd } from "./job-ad";
+export { contactSearchUrlOf, InvalidJobAdError } from "./job-ad";
+export type { AddedJobAdLanding, AddingReading } from "./job-ad-adding";
+export type {
+  FoundJobAd,
+  JobAd,
+  JobAdDraft,
+  JobAdPageReading,
+  JobAdSourceName,
+  OrphanAd,
+  StoredJobAd,
+} from "./job-ad";
 export { channels, connectionNoteMaximumLength, draftChannelFor, hasSubject, messageLanguages } from "./message-draft";
 export type {
   Channel,

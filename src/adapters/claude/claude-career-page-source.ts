@@ -1,18 +1,15 @@
 import { z } from "zod";
-import type { ContactPerson, FoundJobAd, JobAd, JobAdSource, TargetCompany, TargetProfile } from "@/core";
+import type { FoundJobAd, JobAd, JobAdSource, TargetCompany, TargetProfile } from "@/core";
+import { findGoneJobAds } from "@/adapters/web/gone-job-ads";
 import { runAgent } from "./claude-agent";
-
-const goneStatuses = new Set([404, 410]);
-const removalCheckTimeoutMilliseconds = 15_000;
-const webPagePattern = /^https?:\/\/\S+$/i;
-const dateOnlyPattern = /^\d{4}-\d{2}-\d{2}$/;
-
-const CareerPageContactSchema = z.object({
-  name: z.string(),
-  title: z.string().nullable(),
-  email: z.string().nullable(),
-  phone: z.string().nullable(),
-});
+import {
+  AdContactPersonSchema,
+  dateOrNull,
+  endOfDayOrNull,
+  toContactPerson,
+  webPageOrNull,
+  withoutFragment,
+} from "./job-ad-fields";
 
 const CareerPageJobAdsSchema = z.object({
   jobAds: z.array(
@@ -26,7 +23,7 @@ const CareerPageJobAdsSchema = z.object({
       publishedAt: z.string().nullable(),
       closesAt: z.string().nullable(),
       description: z.string().nullable(),
-      contactPersons: z.array(CareerPageContactSchema),
+      contactPersons: z.array(AdContactPersonSchema),
     }),
   ),
 });
@@ -46,31 +43,6 @@ Only list job ads in Sweden: in or near ${locations}${targetProfile.includeRemot
 Each job ad needs the URL of its own page. Copy the title as written. Give dates as YYYY-MM-DD when the page shows them, otherwise null.
 Fill contactPersons only with people the job ad itself names as contacts; otherwise leave it empty.
 Return an empty list when the company has no such job ad or no public career page.`;
-}
-
-function webPageOrNull(url: string | null): string | null {
-  const trimmed = url?.trim() ?? "";
-  return webPagePattern.test(trimmed) ? trimmed : null;
-}
-
-function withoutFragment(url: string): string {
-  const parsed = new URL(url);
-  parsed.hash = "";
-  return parsed.toString().replace(/\/$/, "");
-}
-
-function dateOrNull(date: string | null): string | null {
-  const trimmed = date?.trim() ?? "";
-  return trimmed !== "" && !Number.isNaN(new Date(trimmed).getTime()) ? trimmed : null;
-}
-
-function endOfDayOrNull(date: string | null): string | null {
-  const valid = dateOrNull(date);
-  return valid !== null && dateOnlyPattern.test(valid) ? `${valid}T23:59:59` : valid;
-}
-
-function toContactPerson(person: z.infer<typeof CareerPageContactSchema>): ContactPerson {
-  return { name: person.name, title: person.title, email: person.email, phone: person.phone };
 }
 
 function toFoundJobAd(company: TargetCompany, ad: CareerPageJobAd, readAt: string): FoundJobAd | null {
@@ -96,18 +68,6 @@ function toFoundJobAd(company: TargetCompany, ad: CareerPageJobAd, readAt: strin
   };
 }
 
-async function isGone(jobAd: JobAd): Promise<boolean> {
-  try {
-    const response = await fetch(jobAd.adUrl, {
-      redirect: "follow",
-      signal: AbortSignal.timeout(removalCheckTimeoutMilliseconds),
-    });
-    return goneStatuses.has(response.status);
-  } catch {
-    return false;
-  }
-}
-
 export class ClaudeCareerPageSource implements JobAdSource {
   readonly name = "career-page";
 
@@ -121,11 +81,7 @@ export class ClaudeCareerPageSource implements JobAdSource {
     return found;
   }
 
-  async findRemovedJobAds(jobAds: JobAd[]): Promise<JobAd[]> {
-    const removed: JobAd[] = [];
-    for (const jobAd of jobAds) {
-      if (await isGone(jobAd)) removed.push(jobAd);
-    }
-    return removed;
+  findRemovedJobAds(jobAds: JobAd[]): Promise<JobAd[]> {
+    return findGoneJobAds(jobAds);
   }
 }

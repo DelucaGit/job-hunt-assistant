@@ -2,15 +2,16 @@ import type { Company, TargetCompany } from "./company";
 import { withoutBlockedJobAds } from "./company-directory";
 import type { BlockedCompanyFilter, CompanyDirectory } from "./company-directory";
 import { identifyContactPerson, preferredColdContactsFirst } from "./contact";
-import type { FoundColdContact, IdentifiedContactPerson } from "./contact";
+import type { FoundColdContact, HistoryContact, IdentifiedContactPerson } from "./contact";
+import { createContactFinding } from "./contact-finding";
 import type { ContactTracking } from "./contact-tracking";
 import { dailyRunStatusOf, localRunDate } from "./daily-run";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
-import { hasPassedClosingDate, isDuplicateJobAd, keptAndMergedVersions } from "./job-ad";
+import { hasPassedClosingDate } from "./job-ad";
+import { createJobAdSaving } from "./job-ad-saving";
 import type { FoundJobAd, JobAd, StoredJobAd } from "./job-ad";
 import type { Agent, Clock, JobAdSource, Storage } from "./ports";
 import type { Profiles } from "./profiles";
-import { suppressionMarkersOf } from "./suppression";
 
 const maximumNewContactsPerDailyRun = 10;
 const maximumNewContactsWaiting = 30;
@@ -45,6 +46,14 @@ function isDueForColdContactSearch(company: Company, now: Date): boolean {
   return elapsed >= daysBetweenColdContactSearches * millisecondsPerDay;
 }
 
+function comesOnlyFromAddedJobAds(contact: HistoryContact): boolean {
+  return contact.jobAds.length > 0 && contact.jobAds.every((jobAd) => jobAd.source === "manual");
+}
+
+function countsAgainstDailyLimit(contact: HistoryContact): boolean {
+  return contact.status === "New" && !comesOnlyFromAddedJobAds(contact);
+}
+
 function oneCandidatePerJobAd(candidates: ContactCandidate[]): ContactCandidate[] {
   const byJobAd = new Map<number, ContactCandidate>();
   for (const candidate of candidates) {
@@ -60,6 +69,8 @@ function oneCandidatePerJobAd(candidates: ContactCandidate[]): ContactCandidate[
 
 export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyRunner {
   const { jobAdSources, agent, clock, storage, companies, profiles, contacts } = dependencies;
+  const { isSuppressedAt, searchForContact } = createContactFinding(agent, storage);
+  const saveJobAd = createJobAdSaving(storage);
 
   async function seedTargetCompaniesOnce(): Promise<void> {
     if (companies.hasSeededCompanies()) return;
@@ -91,30 +102,6 @@ export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyR
       seenAt,
     );
     return withoutBlockedJobAds(found, blocked);
-  }
-
-  function openVersionOf(saved: StoredJobAd): StoredJobAd | null {
-    const kept = saved.mergedInto === null ? saved : storage.findJobAd(saved.mergedInto);
-    return kept === null || kept.closedAt !== null ? null : kept;
-  }
-
-  function mergeDuplicateJobAd(saved: StoredJobAd): StoredJobAd {
-    const twin = storage.listOpenJobAds().find((other) => other.id !== saved.id && isDuplicateJobAd(other, saved));
-    if (twin === undefined) return saved;
-    const [kept, merged] = keptAndMergedVersions(twin, saved);
-    storage.mergeJobAd(merged.id, kept.id);
-    return kept;
-  }
-
-  function saveJobAd(foundJobAd: FoundJobAd, seenAt: string): JobAd | null {
-    const saved = storage.saveFoundJobAd(foundJobAd, seenAt);
-    const open = openVersionOf(saved);
-    if (open === null) return null;
-    return open.id === saved.id ? mergeDuplicateJobAd(saved) : open;
-  }
-
-  function isSuppressedAt(person: IdentifiedContactPerson, employerName: string): boolean {
-    return storage.isSuppressed(suppressionMarkersOf(person, [employerName]));
   }
 
   function identifiedPersonsOf(jobAd: FoundJobAd): IdentifiedContactPerson[] {
@@ -172,7 +159,8 @@ export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyR
   }
 
   function roomForNewContacts(): number {
-    return storage.countContactsWithStatus("New") > maximumNewContactsWaiting ? 0 : maximumNewContactsPerDailyRun;
+    const newContactsWaiting = storage.listAllContacts().filter(countsAgainstDailyLimit).length;
+    return newContactsWaiting > maximumNewContactsWaiting ? 0 : maximumNewContactsPerDailyRun;
   }
 
   async function addNamedContacts(candidate: ContactCandidate, room: number, foundAt: string): Promise<number> {
@@ -182,21 +170,6 @@ export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyR
       storage.saveNewAdContact({ ...person, ...profile }, candidate.jobAd.employerName, candidate.jobAd.id, foundAt);
     }
     return persons.length;
-  }
-
-  async function searchForContact(jobAd: JobAd, foundAt: string): Promise<number> {
-    const found = await agent.findContact(jobAd);
-    storage.markContactSearched(jobAd.id, foundAt);
-    const person = found && identifyContactPerson(found, jobAd.employerName);
-    if (!found || !person || isSuppressedAt(person, jobAd.employerName)) return 0;
-    if (storage.linkKnownContact(person.identityKey, jobAd.id)) return 0;
-    storage.saveNewAdContact(
-      { ...person, linkedInUrl: found.linkedInUrl, research: found.research },
-      jobAd.employerName,
-      jobAd.id,
-      foundAt,
-    );
-    return 1;
   }
 
   async function addNewAdContacts(candidates: ContactCandidate[], room: number, foundAt: string): Promise<number> {

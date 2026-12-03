@@ -66,6 +66,12 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
   }, [pathname, tabPath]);
 
   useEffect(() => {
+    rowLinksIn(listRef.current)
+      .find((row) => row.pathname === pathname)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
+
+  useEffect(() => {
     function moveHighlight(event: KeyboardEvent, step: number) {
       const rows = rowLinksIn(listRef.current);
       if (rows.length === 0) return;

@@ -35,9 +35,28 @@ It also asks the agent to read the career pages of up to five Target Companies p
 
 ## Target Companies and Cold Contacts
 
-The first Daily Run asks the agent for employers with developers in the Target Profile's locations (Växjö first) and saves them as Target Companies. Every employer with a Job Ad is added automatically. Under **Target Companies** you can add your own companies, remove one (it is not added back automatically), or block any company. Job Ads and Contacts from a Blocked Company never appear in any tab.
+The first Daily Run asks the agent for employers with developers in the Target Profile's locations (Växjö first) and saves them as Target Companies. Every employer with a Job Ad is added automatically. Under **Target Companies** you can add your own companies, remove one (it is not added back automatically), or block any company. Job Ads and Contacts from a Blocked Company never appear in any tab, unless you add the Job Ad by hand.
 
 After Ad Contacts, the Daily Run uses what is left of the daily limit to look for one Cold Contact per Target Company, preferring developer managers or CTOs, then tech leads, then IT recruiters, then developers. Each Target Company is searched at most once every 30 days. Växjö companies come first, then remote ones, then the rest of Sweden.
+
+## Add a Job Ad by hand
+
+Good Job Ads also show up where the Daily Run does not look, for example on consulting brokers. Press **Add Job Ad** under the Daily Run card and paste the link to the ad.
+
+1. Press **Read page**. The agent reads the public page and fills in the Job Ad: title, employer, location, remote, published and closing date, apply link, description and contact persons.
+2. Check every field and correct what is wrong. Only title and employer are required. You can edit, remove or add contact persons.
+3. Press **Save**. The app takes you to where the ad landed: the Contact's row under **Ad Contacts**, or the ad under **Orphan Ads**.
+4. In the background, the agent researches the contact person, or searches for one if the ad names nobody. The row updates when it is done.
+
+Rules:
+
+- When a consulting broker posts an ad for a client, the employer is the client you would work for. The broker's person becomes the Ad Contact, with the broker in their title, for example "Consultant manager, Upgraded".
+- If the same link was already added, the app says so, links to it and saves nothing. If the same job already came from Platsbanken or a career page, the two are merged and the version that names a contact person is kept.
+- An ad you add yourself is saved and shown even if its employer is a Blocked Company, and the Target Profile never filters it out. Blocking only stops what the Daily Run finds.
+- Contacts from an ad you added do not count against the Daily Run's daily limit, and nothing you add is marked Unseen.
+- The employer becomes a Target Company, like for any other Job Ad.
+- The ad becomes a Closed Ad when its closing date passes, or when the Daily Run finds that the link answers "not found".
+- If the agent cannot reach the page, the app says "Could not reach this page." If the page holds no job ad, it says "No job ad found on this page."
 
 ## Target Profile and About Me
 

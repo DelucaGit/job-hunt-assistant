@@ -12,7 +12,7 @@ import type {
   IdentifiedFoundContact,
 } from "./contact";
 import type { DailyRunEnding, DailyRunRecord } from "./daily-run";
-import type { FoundJobAd, JobAd, JobAdSourceName, OrphanAd, StoredJobAd } from "./job-ad";
+import type { FoundJobAd, JobAd, JobAdPageReading, JobAdSourceName, OrphanAd, StoredJobAd } from "./job-ad";
 import type { MessageDraft, MessageDraftRequest, SentMessage, WrittenMessage } from "./message-draft";
 import type { TargetProfile } from "./target-profile";
 
@@ -27,6 +27,7 @@ export interface Agent {
   researchContact(person: ContactPerson, jobAd: JobAd): Promise<ContactProfile>;
   findTargetCompanies(targetProfile: TargetProfile): Promise<FoundCompany[]>;
   findColdContacts(company: Company): Promise<FoundColdContact[]>;
+  readJobAdPage(url: string): Promise<JobAdPageReading>;
 }
 
 export interface MessageWriter {
@@ -47,9 +48,9 @@ export interface Storage {
   linkKnownContact(identityKey: string, jobAdId: number): boolean;
   isKnownContact(identityKey: string): boolean;
   saveNewAdContact(contact: IdentifiedFoundContact, companyName: string, jobAdId: number, foundAt: string): void;
+  saveContactProfile(contactId: number, profile: ContactProfile): void;
   saveNewColdContact(contact: IdentifiedFoundContact, companyName: string, foundAt: string): void;
   markContactSearched(jobAdId: number, searchedAt: string): void;
-  countContactsWithStatus(status: ContactStatus): number;
   listOrphanAds(): OrphanAd[];
   listOrphanAdsAwaitingContactSearch(): OrphanAd[];
   listAdContacts(): AdContact[];

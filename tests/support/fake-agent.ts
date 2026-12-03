@@ -7,6 +7,7 @@ import type {
   FoundCompany,
   FoundContact,
   JobAd,
+  JobAdPageReading,
 } from "@/core";
 
 function cannedProfileFor(name: string, companyName: string, sourceUrl: string): ContactProfile {
@@ -20,6 +21,16 @@ export class FakeAgent implements Agent {
   private findsRecruiters = false;
   private findsColdContacts = false;
   private employers: FoundCompany[] = [];
+  private pages = new Map<string, JobAdPageReading>();
+  readonly researchedPersons: string[] = [];
+
+  servePage(url: string, reading: JobAdPageReading): void {
+    this.pages.set(url, reading);
+  }
+
+  async readJobAdPage(url: string): Promise<JobAdPageReading> {
+    return this.pages.get(url) ?? { outcome: "unreachable" };
+  }
 
   findRecruiterForEveryJobAd(): void {
     this.findsRecruiters = true;
@@ -46,6 +57,7 @@ export class FakeAgent implements Agent {
   }
 
   async researchContact(person: ContactPerson, jobAd: JobAd): Promise<ContactProfile> {
+    this.researchedPersons.push(person.name);
     return cannedProfileFor(person.name, jobAd.employerName, jobAd.adUrl);
   }
 

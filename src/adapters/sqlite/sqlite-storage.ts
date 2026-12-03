@@ -6,6 +6,7 @@ import type {
   Company,
   CompanyOrigin,
   CompanyStanding,
+  ContactProfile,
   ContactResearchFact,
   FoundCompany,
   ContactStatus,
@@ -306,13 +307,15 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const insertResearchFact = database.prepare(
     "INSERT INTO contact_research (contact_id, fact, source_url) VALUES (:contactId, :fact, :sourceUrl)",
   );
+  const updateContactLinkedInUrl = database.prepare(
+    "UPDATE contacts SET linkedin_url = coalesce(:linkedInUrl, linkedin_url) WHERE id = :contactId",
+  );
   const linkContactToJobAd = database.prepare(
     "INSERT OR IGNORE INTO contact_job_ads (contact_id, job_ad_id) VALUES (:contactId, :jobAdId)",
   );
   const updateContactSearchedAt = database.prepare(
     "UPDATE job_ads SET contact_searched_at = :searchedAt WHERE id = :jobAdId",
   );
-  const countContactsByStatus = database.prepare("SELECT count(*) AS count FROM contacts WHERE status = :status");
   const orphanAdsCondition = `${openJobAdCondition}
     AND NOT EXISTS (SELECT 1 FROM contact_job_ads WHERE contact_job_ads.job_ad_id = job_ads.id)`;
   const selectOrphanAds = database.prepare(`SELECT * FROM job_ads WHERE ${orphanAdsCondition}`);
@@ -533,17 +536,19 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
       });
     },
 
+    saveContactProfile(contactId: number, profile: ContactProfile) {
+      inTransaction(database, () => {
+        updateContactLinkedInUrl.run({ contactId, linkedInUrl: profile.linkedInUrl });
+        profile.research.forEach((fact) => insertResearchFact.run({ contactId, ...fact }));
+      });
+    },
+
     saveNewColdContact(contact: IdentifiedFoundContact, companyName: string, foundAt: string) {
       inTransaction(database, () => saveContactWithResearch(contact, companyName, foundAt));
     },
 
     markContactSearched(jobAdId: number, searchedAt: string) {
       updateContactSearchedAt.run({ jobAdId, searchedAt });
-    },
-
-    countContactsWithStatus(status: ContactStatus) {
-      const { count } = countContactsByStatus.get({ status }) as { count: number };
-      return count;
     },
 
     listOrphanAds() {

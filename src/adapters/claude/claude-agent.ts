@@ -12,8 +12,11 @@ import type {
   FoundCompany,
   FoundContact,
   JobAd,
+  JobAdDraft,
+  JobAdPageReading,
   TargetProfile,
 } from "@/core";
+import { AdContactPersonSchema, dateOrNull, endOfDayOrNull, toContactPerson, webPageOrNull } from "./job-ad-fields";
 
 const webTools = ["WebSearch", "WebFetch"];
 
@@ -54,6 +57,26 @@ const FoundCompaniesSchema = z.object({
     }),
   ),
 });
+
+const JobAdPageSchema = z.object({
+  outcome: z.enum(["job-ad", "no-job-ad", "unreachable"]),
+  jobAd: z
+    .object({
+      title: z.string(),
+      employerName: z.string(),
+      location: z.string().nullable(),
+      remote: z.boolean(),
+      requiresExperience: z.boolean().nullable(),
+      applyUrl: z.string().nullable(),
+      publishedAt: z.string().nullable(),
+      closesAt: z.string().nullable(),
+      description: z.string().nullable(),
+      contactPersons: z.array(AdContactPersonSchema),
+    })
+    .nullable(),
+});
+
+type JobAdPageOutput = NonNullable<z.infer<typeof JobAdPageSchema>["jobAd"]>;
 
 const publicLinkedInProfilePattern = /^https:\/\/(www\.|[a-z]{2}\.)?linkedin\.com\/in\/[^/?#\s]+\/?$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -138,6 +161,59 @@ Record their public LinkedIn profile link if one shows up in public search resul
 ${researchInstructions}`;
 }
 
+function readJobAdPagePrompt(url: string): string {
+  return `Read the job ad on this public web page and fill in its fields.
+
+Page: ${url}
+
+Fetch the page with web fetch. Do not log in and do not use any other page to fill in the fields.
+If the page cannot be loaded (for example it does not exist, needs a login or returns an error), set outcome to "unreachable" and jobAd to null.
+If the page loads but holds no job ad or consulting assignment, set outcome to "no-job-ad" and jobAd to null.
+Otherwise set outcome to "job-ad" and fill jobAd:
+- title: the role's title as written on the page, in the page's language.
+- employerName: the organization where the work is done. When a consulting broker or staffing agency (for example Upgraded) posts on behalf of a client, employerName is the client, not the broker.
+- location: the city or place of work, or null if not stated.
+- remote: true only when the role can be done fully remote; false for on-site or hybrid.
+- requiresExperience: true if earlier work experience is required, false if not, null if unclear.
+- applyUrl: the link of the apply button, or null if there is none.
+- publishedAt: the date the ad was published as YYYY-MM-DD, or null if the page does not state it.
+- closesAt: the last day to apply as YYYY-MM-DD, or null if the page does not state it.
+- description: the ad's full text as plain text with paragraphs kept, in the page's language. Leave out menus, footers and other page chrome.
+- contactPersons: the people the ad names as contacts, with name, title, email and phone as shown, null when not shown. When a broker posts for a client, the broker's person is the contact and their title includes the broker's name, for example "Konsultmäklare, Upgraded". Leave the list empty if the ad names nobody.
+Never invent facts.`;
+}
+
+function namedContactPersons(persons: JobAdPageOutput["contactPersons"]): ContactPerson[] {
+  return persons
+    .map((person) => ({ ...toContactPerson(person), name: person.name.trim(), email: emailOrNull(person.email) }))
+    .filter((person) => person.name !== "");
+}
+
+function toJobAdDraft(url: string, output: JobAdPageOutput): JobAdDraft | null {
+  const title = output.title.trim();
+  const employerName = output.employerName.trim();
+  if (title === "" || employerName === "") return null;
+  return {
+    title,
+    employerName,
+    location: output.location?.trim() || null,
+    remote: output.remote,
+    requiresExperience: output.requiresExperience,
+    adUrl: url,
+    applyUrl: webPageOrNull(output.applyUrl) ?? url,
+    publishedAt: dateOrNull(output.publishedAt),
+    closesAt: endOfDayOrNull(output.closesAt),
+    description: output.description?.trim() || null,
+    contactPersons: namedContactPersons(output.contactPersons),
+  };
+}
+
+function toJobAdPageReading(url: string, output: z.infer<typeof JobAdPageSchema>): JobAdPageReading {
+  if (output.outcome === "unreachable") return { outcome: "unreachable" };
+  const draft = output.outcome === "job-ad" && output.jobAd !== null ? toJobAdDraft(url, output.jobAd) : null;
+  return draft === null ? { outcome: "no-job-ad" } : { outcome: "job-ad", draft };
+}
+
 function toFoundColdContact(output: z.infer<typeof FoundColdContactsSchema>["contacts"][number]): FoundColdContact | null {
   const name = output.name?.trim() ?? "";
   if (name === "") return null;
@@ -204,5 +280,10 @@ export class ClaudeAgent implements Agent {
   async findColdContacts(company: Company): Promise<FoundColdContact[]> {
     const output = await runAgent(findColdContactsPrompt(company), FoundColdContactsSchema);
     return output.contacts.map(toFoundColdContact).filter((contact) => contact !== null);
+  }
+
+  async readJobAdPage(url: string): Promise<JobAdPageReading> {
+    const adUrl = url.trim();
+    return toJobAdPageReading(adUrl, await runAgent(readJobAdPagePrompt(adUrl), JobAdPageSchema));
   }
 }

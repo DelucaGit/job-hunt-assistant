@@ -21,11 +21,15 @@ export type CompanyDirectory = {
   markColdContactsSearched(companyId: number, searchedAt: string): void;
 };
 
-export function withoutBlockedJobAds<Visible extends Pick<JobAd, "employerName">>(
+function isAddedByHand(jobAd: Pick<JobAd, "source">): boolean {
+  return jobAd.source === "manual";
+}
+
+export function withoutBlockedJobAds<Visible extends Pick<JobAd, "employerName" | "source">>(
   jobAds: Visible[],
   blocked: BlockedCompanyFilter,
 ): Visible[] {
-  return jobAds.filter((jobAd) => !blocked.isBlocked(jobAd.employerName));
+  return jobAds.filter((jobAd) => isAddedByHand(jobAd) || !blocked.isBlocked(jobAd.employerName));
 }
 
 export function withoutBlockedCompanies<Visible extends Pick<Contact, "companyName"> & { jobAds: JobAd[] }>(
@@ -33,7 +37,7 @@ export function withoutBlockedCompanies<Visible extends Pick<Contact, "companyNa
   blocked: BlockedCompanyFilter,
 ): Visible[] {
   return contacts
-    .filter((contact) => !blocked.isBlocked(contact.companyName))
+    .filter((contact) => contact.jobAds.some(isAddedByHand) || !blocked.isBlocked(contact.companyName))
     .map((contact) => ({ ...contact, jobAds: withoutBlockedJobAds(contact.jobAds, blocked) }));
 }
 

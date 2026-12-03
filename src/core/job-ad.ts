@@ -1,7 +1,7 @@
 import { companyKeyOf } from "./company";
 import type { ContactPerson } from "./contact";
 
-export type JobAdSourceName = "platsbanken" | "career-page";
+export type JobAdSourceName = "platsbanken" | "career-page" | "manual";
 
 export type FoundJobAd = {
   source: JobAdSourceName;
@@ -19,6 +19,14 @@ export type FoundJobAd = {
   description: string | null;
   contactPersons: ContactPerson[];
 };
+
+export type JobAdDraft = Omit<FoundJobAd, "source" | "sourceId" | "employerOrganizationNumber" | "publishedAt"> & {
+  publishedAt: string | null;
+};
+
+export class InvalidJobAdError extends Error {}
+
+export type JobAdPageReading = { outcome: "job-ad"; draft: JobAdDraft } | { outcome: "unreachable" | "no-job-ad" };
 
 export type JobAd = Omit<FoundJobAd, "contactPersons"> & {
   id: number;

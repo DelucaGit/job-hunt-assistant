@@ -5,7 +5,9 @@ import type { AdContact, ColdContact, TimedContact } from "./contact";
 import { createContactTracking } from "./contact-tracking";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import { createDailyRunner } from "./daily-runner";
-import type { OrphanAd } from "./job-ad";
+import type { JobAdDraft, OrphanAd } from "./job-ad";
+import { createJobAdAdding } from "./job-ad-adding";
+import type { AddedJobAdLanding, AddingReading } from "./job-ad-adding";
 import type { DraftRewrite, FinalMessage, MessageDraft, SentMessage } from "./message-draft";
 import { createMessageDrafting } from "./message-drafting";
 import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
@@ -61,6 +63,9 @@ export type JobHuntCore = {
   removeTargetCompany(companyId: number): void;
   blockCompany(companyName: string): void;
   unblockCompany(companyId: number): void;
+  readJobAdPage(url: string): Promise<AddingReading>;
+  addJobAd(draft: JobAdDraft): AddedJobAdLanding;
+  completeContactWork(jobAdId: number): Promise<void>;
 };
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
@@ -71,6 +76,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
   const dailyRunner = createDailyRunner({ jobAdSources, agent, clock, storage, companies, profiles, contacts });
   const drafting = createMessageDrafting({ messageWriter, clock, storage, profiles, contacts });
   const tabs = createTabs({ storage, companies, profiles, contacts, clock });
+  const adding = createJobAdAdding({ agent, companies, clock, storage });
 
   return {
     runDaily: dailyRunner.runDaily,
@@ -126,5 +132,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     removeTargetCompany: companies.remove,
     blockCompany: companies.block,
     unblockCompany: companies.remove,
+    readJobAdPage: adding.readJobAdPage,
+    addJobAd: adding.addJobAd,
+    completeContactWork: adding.completeContactWork,
   };
 }

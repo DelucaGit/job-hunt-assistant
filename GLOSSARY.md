@@ -49,7 +49,7 @@ An employer the user wants to work for, and the only place Cold Contacts are loo
 _Avoid_: Lead company, account, prospect
 
 **Blocked Company**:
-An employer whose Job Ads and Contacts must never be shown.
+An employer whose Job Ads and Contacts must never be shown, unless you add its Job Ad by hand.
 _Avoid_: Blacklist, excluded company
 
 ### Outreach

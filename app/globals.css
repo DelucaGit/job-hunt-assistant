@@ -228,6 +228,8 @@ a {
 }
 
 .sidebar-footer {
+  display: grid;
+  gap: var(--space-3);
   margin-top: auto;
   padding: 0 var(--space-4);
 }
@@ -554,6 +556,18 @@ a {
   border-bottom: none;
 }
 
+.orphan-ad-row-arrived {
+  background: var(--color-bg-selected);
+}
+
+.orphan-ad-row-arrived:focus {
+  outline: none;
+}
+
+.orphan-ad-row-arrived:focus-visible {
+  box-shadow: inset var(--shadow-focus);
+}
+
 .orphan-ad-marker {
   display: flex;
   align-items: center;
@@ -682,6 +696,7 @@ a {
   max-width: var(--max-width-content);
 }
 
+.settings-page > h1,
 .settings-page > h2,
 .companies > h2 {
   color: var(--color-text-primary);
@@ -1130,6 +1145,90 @@ a {
 
 .save-status-failed {
   color: var(--color-status-error);
+}
+
+.field-error {
+  color: var(--color-status-error);
+  font-weight: var(--font-weight-normal);
+}
+
+.settings-form input[aria-invalid="true"] {
+  border-color: var(--color-status-error);
+}
+
+.add-job-ad-reading,
+.add-job-ad-known {
+  color: var(--color-text-secondary);
+}
+
+.add-job-ad-review {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border-primary);
+}
+
+.add-job-ad-review-intro {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.add-job-ad-review-intro h2 {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.add-job-ad-review-intro .meta {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.add-job-ad-dates,
+.contact-person-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--width-field-min), 1fr));
+  gap: var(--space-5);
+}
+
+.contact-person-fields {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border-secondary);
+}
+
+.contact-person-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.contact-person-heading h3 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.contact-persons-empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.settings-form .action-button {
+  font-size: var(--font-size-sm);
+  transition: background-color var(--duration-fast) var(--easing-default);
+}
+
+.settings-form .action-button:hover {
+  background: var(--color-bg-hover);
+}
+
+.settings-form .action-button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .contact-actions {

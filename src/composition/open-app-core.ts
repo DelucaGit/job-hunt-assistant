@@ -6,6 +6,7 @@ import { ClaudeAgent } from "@/adapters/claude/claude-agent";
 import { ClaudeCareerPageSource } from "@/adapters/claude/claude-career-page-source";
 import { ClaudeMessageWriter } from "@/adapters/claude/claude-message-writer";
 import { SystemClock } from "@/adapters/clock/system-clock";
+import { ManualJobAdSource } from "@/adapters/manual/manual-job-ad-source";
 import { PlatsbankenJobAdSource } from "@/adapters/platsbanken/platsbanken-job-ad-source";
 import { openDatabase } from "@/adapters/sqlite/database";
 import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
@@ -36,7 +37,7 @@ function readProfileSeed(): ProfileSeed {
 export function openAppCore(): AppCore {
   const database = openDatabase(databasePath());
   const core = createJobHuntCore({
-    jobAdSources: [new PlatsbankenJobAdSource(), new ClaudeCareerPageSource()],
+    jobAdSources: [new PlatsbankenJobAdSource(), new ClaudeCareerPageSource(), new ManualJobAdSource()],
     agent: new ClaudeAgent(),
     messageWriter: new ClaudeMessageWriter(),
     clock: new SystemClock(),

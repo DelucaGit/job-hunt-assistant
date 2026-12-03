@@ -1,17 +1,27 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { contactSearchUrlOf } from "@/core";
 import type { OrphanAd } from "@/core";
+import { addedJobAdParam } from "../add-job-ad/landing";
 import { MarkSeenOnLeave } from "../mark-seen-on-leave";
 import { UnseenDot } from "../unseen-dot";
 import { markOrphanAdsSeen } from "./actions";
+import { FocusOnArrival } from "./focus-on-arrival";
 
 export const dynamic = "force-dynamic";
 
-function OrphanAdRow({ ad }: { ad: OrphanAd }) {
+function orphanAdRowId(jobAdId: number): string {
+  return `orphan-ad-${jobAdId}`;
+}
+
+function OrphanAdRow({ ad, isArrivedAt }: { ad: OrphanAd; isArrivedAt: boolean }) {
   const publishedDate = ad.publishedAt.slice(0, 10);
 
   return (
-    <li className="orphan-ad-row">
+    <li
+      id={orphanAdRowId(ad.id)}
+      className={isArrivedAt ? "orphan-ad-row orphan-ad-row-arrived" : "orphan-ad-row"}
+      tabIndex={isArrivedAt ? -1 : undefined}
+    >
       <span className="orphan-ad-marker">{ad.isUnseen && <UnseenDot />}</span>
       <div className="orphan-ad-summary">
         <h2 className="orphan-ad-title">{ad.title}</h2>
@@ -38,7 +48,13 @@ function OrphanAdRow({ ad }: { ad: OrphanAd }) {
   );
 }
 
-function OrphanAdList({ orphanAds }: { orphanAds: OrphanAd[] }) {
+function OrphanAdList({
+  orphanAds,
+  arrivedAtJobAdId,
+}: {
+  orphanAds: OrphanAd[];
+  arrivedAtJobAdId: number | null;
+}) {
   if (orphanAds.length === 0) {
     return <p className="empty">No Orphan Ads yet. Press “Run now” to start a Daily Run.</p>;
   }
@@ -49,21 +65,33 @@ function OrphanAdList({ orphanAds }: { orphanAds: OrphanAd[] }) {
     <>
       <ul className="orphan-ad-list">
         {orphanAds.map((ad) => (
-          <OrphanAdRow key={ad.id} ad={ad} />
+          <OrphanAdRow key={ad.id} ad={ad} isArrivedAt={ad.id === arrivedAtJobAdId} />
         ))}
       </ul>
+      {arrivedAtJobAdId !== null && <FocusOnArrival key={arrivedAtJobAdId} elementId={orphanAdRowId(arrivedAtJobAdId)} />}
       <MarkSeenOnLeave markSeen={markOrphanAdsSeen.bind(null, shownJobAdIds)} />
     </>
   );
 }
 
-export default function OrphanAdsPage() {
+function jobAdIdOf(value: string | string[] | undefined): number | null {
+  const id = Number(value);
+  return typeof value === "string" && Number.isInteger(id) ? id : null;
+}
+
+type OrphanAdsPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function OrphanAdsPage({ searchParams }: OrphanAdsPageProps) {
+  const arrivedAtJobAdId = jobAdIdOf((await searchParams)[addedJobAdParam]);
+
   return (
     <section className="orphan-ads-page" aria-labelledby="orphan-ads-heading">
       <h1 id="orphan-ads-heading" className="tab-heading">
         Orphan Ads
       </h1>
-      <OrphanAdList orphanAds={sharedAppCore().orphanAds()} />
+      <OrphanAdList orphanAds={sharedAppCore().orphanAds()} arrivedAtJobAdId={arrivedAtJobAdId} />
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { createJobHuntCore } from "@/core";
-import type { FoundJobAd, ProfileSeed } from "@/core";
+import type { FoundJobAd, JobAdDraft, ProfileSeed } from "@/core";
 import { openDatabase } from "@/adapters/sqlite/database";
 import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
 import { ControllableClock } from "./controllable-clock";
@@ -21,13 +21,14 @@ const testProfileSeed: ProfileSeed = {
 export function createTestCore() {
   const jobAdSource = new FakeJobAdSource("platsbanken");
   const careerPageSource = new FakeJobAdSource("career-page");
+  const manualSource = new FakeJobAdSource("manual");
   const agent = new FakeAgent();
   const messageWriter = new FakeMessageWriter();
   const clock = new ControllableClock(new Date("2026-12-01T07:00:00"));
   const database = openDatabase(":memory:");
   const coreOnSameDatabase = () =>
     createJobHuntCore({
-      jobAdSources: [jobAdSource, careerPageSource],
+      jobAdSources: [jobAdSource, careerPageSource, manualSource],
       agent,
       messageWriter,
       clock,
@@ -35,7 +36,7 @@ export function createTestCore() {
       seed: testProfileSeed,
     });
   const core = coreOnSameDatabase();
-  return { core, restartedCore: coreOnSameDatabase, jobAdSource, careerPageSource, agent, messageWriter, clock };
+  return { core, restartedCore: coreOnSameDatabase, jobAdSource, careerPageSource, manualSource, agent, messageWriter, clock };
 }
 
 export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
@@ -53,6 +54,23 @@ export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {
     publishedAt: "2026-11-30T09:00:00",
     closesAt: null,
     description: null,
+    contactPersons: [],
+    ...overrides,
+  };
+}
+
+export function aJobAdDraft(overrides: Partial<JobAdDraft> = {}): JobAdDraft {
+  return {
+    title: "7-10 fullstackutvecklare",
+    employerName: "E-hälsomyndigheten",
+    location: "Kalmar",
+    remote: false,
+    requiresExperience: true,
+    adUrl: "https://upgraded.se/konsultuppdrag/7-10-st-fullstackutvecklare",
+    applyUrl: "https://portal.upgraded.se/inquiries/KF-172640",
+    publishedAt: "2026-11-27T00:00:00",
+    closesAt: "2026-12-04T23:59:59",
+    description: "Fullstackutvecklare till agila team.",
     contactPersons: [],
     ...overrides,
   };
