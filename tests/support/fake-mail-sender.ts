@@ -8,6 +8,10 @@ export class FakeMailSender implements MailSender {
     this.failure = error;
   }
 
+  succeedAgain(): void {
+    this.failure = null;
+  }
+
   async sendEmail(email: OutgoingEmail): Promise<string> {
     if (this.failure) {
       throw this.failure;

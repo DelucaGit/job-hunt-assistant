@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
+import { SendingAccountRejected } from "@/core";
 import type { MailSender, OutgoingEmail } from "@/core";
 
 export type GmailAccount = {
@@ -30,7 +31,18 @@ export class GmailMailSender implements MailSender {
   }
 
   async sendEmail({ to, subject, body }: OutgoingEmail): Promise<string> {
-    const info = await this.transporter.sendMail({ from: this.from, to, subject, text: body });
+    let info: SMTPTransport.SentMessageInfo;
+    try {
+      info = await this.transporter.sendMail({ from: this.from, to, subject, text: body });
+    } catch (error) {
+      throw isLoginRefused(error) ? new SendingAccountRejected() : error;
+    }
     return info.messageId;
   }
+}
+
+/** Nodemailer marks a refused login with code EAUTH; Gmail answers it with SMTP 535. */
+function isLoginRefused(error: unknown): boolean {
+  const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown };
+  return code === "EAUTH" || responseCode === 535;
 }

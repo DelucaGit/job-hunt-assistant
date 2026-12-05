@@ -161,6 +161,7 @@ type SentMessageRow = {
   body: string;
   draft_body: string;
   sent_at: string;
+  message_id: string | null;
 };
 
 function toSentMessage(row: SentMessageRow): SentMessage {
@@ -173,6 +174,7 @@ function toSentMessage(row: SentMessageRow): SentMessage {
     body: row.body,
     draftBody: row.draft_body,
     sentAt: row.sent_at,
+    messageId: row.message_id,
   };
 }
 
@@ -380,8 +382,8 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   const selectMessageDraft = database.prepare("SELECT * FROM message_drafts WHERE contact_id = :contactId");
   const deleteMessageDraft = database.prepare("DELETE FROM message_drafts WHERE contact_id = :contactId");
   const insertSentMessage = database.prepare(`
-    INSERT INTO sent_messages (contact_id, channel, language, subject, body, draft_body, sent_at)
-    VALUES (:contactId, :channel, :language, :subject, :body, :draftBody, :sentAt)
+    INSERT INTO sent_messages (contact_id, channel, language, subject, body, draft_body, sent_at, message_id)
+    VALUES (:contactId, :channel, :language, :subject, :body, :draftBody, :sentAt, :messageId)
   `);
   const selectSentMessages = database.prepare(
     "SELECT * FROM sent_messages WHERE contact_id = :contactId ORDER BY sent_at, id",
