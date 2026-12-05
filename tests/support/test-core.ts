@@ -1,5 +1,5 @@
 import { createJobHuntCore } from "@/core";
-import type { FoundJobAd, JobAdDraft, ProfileSeed } from "@/core";
+import type { FoundJobAd, JobAdDraft, ProfileSeed, Storage } from "@/core";
 import { openDatabase } from "@/adapters/sqlite/database";
 import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
 import { ControllableClock } from "./controllable-clock";
@@ -32,6 +32,17 @@ export function createTestCore({ emailSending = true }: TestCoreOptions = {}) {
   const mailSender = new FakeMailSender();
   const clock = new ControllableClock(new Date("2026-12-01T07:00:00"));
   const database = openDatabase(":memory:");
+  const sentMessageRecording = { fails: false };
+  const storageOnSameDatabase = (): Storage => {
+    const storage = createSqliteStorage(database);
+    return {
+      ...storage,
+      recordSentMessage(sentMessage, statusRecord) {
+        if (sentMessageRecording.fails) throw new Error("database is locked");
+        storage.recordSentMessage(sentMessage, statusRecord);
+      },
+    };
+  };
   const coreOnSameDatabase = () =>
     createJobHuntCore({
       jobAdSources: [jobAdSource, careerPageSource, manualSource],
@@ -39,7 +50,7 @@ export function createTestCore({ emailSending = true }: TestCoreOptions = {}) {
       messageWriter,
       mailSender: emailSending ? mailSender : undefined,
       clock,
-      storage: createSqliteStorage(database),
+      storage: storageOnSameDatabase(),
       seed: testProfileSeed,
     });
   const core = coreOnSameDatabase();
@@ -53,6 +64,10 @@ export function createTestCore({ emailSending = true }: TestCoreOptions = {}) {
     messageWriter,
     mailSender,
     clock,
+    /** From now on, storing a Sent Message fails, as when the database cannot be written. */
+    failRecordingSentMessages() {
+      sentMessageRecording.fails = true;
+    },
   };
 }
 

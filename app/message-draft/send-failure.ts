@@ -1,12 +1,16 @@
-import { SendingAccountRejectedError } from "@/core";
+import { EmailSentButNotRecordedError, SendingAccountRejectedError } from "@/core";
 
 const sendingAccountRejectedMessage =
   "The Email was not sent: Gmail did not accept the app password. It may be wrong, or revoked after a Google password change.";
+const sentButNotRecordedMessage =
+  "The Email was sent, but the app could not save it. Do not send it again: press \"I've sent it\" to save it.";
 const sendFailedMessage = "The Email was not sent. Try again.";
 
-/** The short message the user sees when an Email could not be sent. Never shows the error's own text. */
+/** The short message the user sees when sending an Email went wrong. Never shows the error's own text. */
 export function sendFailureMessage(error: unknown): string {
-  return error instanceof SendingAccountRejectedError ? sendingAccountRejectedMessage : sendFailedMessage;
+  if (error instanceof EmailSentButNotRecordedError) return sentButNotRecordedMessage;
+  if (error instanceof SendingAccountRejectedError) return sendingAccountRejectedMessage;
+  return sendFailedMessage;
 }
 
 /**

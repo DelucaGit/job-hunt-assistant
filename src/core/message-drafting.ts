@@ -15,6 +15,7 @@ import type {
 } from "./message-draft";
 import type { Clock, MailSender, MessageWriter, Storage } from "./ports";
 import type { Profiles } from "./profiles";
+import { EmailSentButNotRecordedError } from "./sending-account";
 import { chooseVoiceExamples, recentSentMessagesForVoice } from "./voice";
 
 export type MessageDrafting = {
@@ -180,7 +181,11 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
       if (draft.channel !== "Email") throw new Error(`Contact ${contactId}'s Message Draft is a ${draft.channel}, not an Email.`);
       if (contact.email === null) throw new Error(`Contact ${contactId} has no email address.`);
       const messageId = await mailSender.sendEmail({ to: contact.email, subject: finalMessage.subject, body: finalMessage.body });
-      recordSent(contactId, finalMessage, messageId);
+      try {
+        recordSent(contactId, finalMessage, messageId);
+      } catch (error) {
+        throw new EmailSentButNotRecordedError({ cause: error });
+      }
     },
 
     sentMessages(contactId) {

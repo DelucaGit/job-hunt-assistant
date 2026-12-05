@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
+import { EmailSentButNotRecordedError } from "@/core";
 import type { Channel, MessageDraft, MessageLanguage } from "@/core";
 import { knownContactTabPath } from "../contact-tab/contact-tabs";
 import type { ContactTabSlug } from "../contact-tab/contact-tabs";
@@ -26,6 +27,9 @@ export type DraftRewriteChoice = {
 };
 
 export type GenerateDraftResult = { status: "ready"; draft: ShownDraft } | FailedResult;
+
+/** "sent-not-saved": the Email went out, so it must not be offered for sending again. */
+export type SendEmailResult = FailedResult | { status: "sent-not-saved"; message: string };
 
 export type SavePastedProfileResult = { status: "saved" } | FailedResult;
 
@@ -93,13 +97,14 @@ export async function sendEmail(
   tab: ContactTabSlug,
   contactId: number,
   finalMessage: EditableDraft,
-): Promise<FailedResult> {
+): Promise<SendEmailResult> {
   const tabPath = knownContactTabPath(tab);
   try {
     await sharedAppCore().sendEmail(contactId, { subject: finalMessage.subject, body: finalMessage.body });
   } catch (error) {
     console.error(sendFailureLogLine(error));
-    return { status: "failed", message: sendFailureMessage(error) };
+    const status = error instanceof EmailSentButNotRecordedError ? "sent-not-saved" : "failed";
+    return { status, message: sendFailureMessage(error) };
   }
   revalidatePath("/", "layout");
   redirect(tabPath);

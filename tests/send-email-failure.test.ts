@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { SendingAccountRejectedError } from "@/core";
+import { EmailSentButNotRecordedError, SendingAccountRejectedError } from "@/core";
 import type { ContactPerson } from "@/core";
 import { sendFailureLogLine, sendFailureMessage } from "../app/message-draft/send-failure";
 import { aFoundJobAd, createTestCore } from "./support/test-core";
@@ -54,6 +54,22 @@ test("after a failed send the same Email can be sent again", async () => {
     { subject: "Edited subject", body: "Edited body" },
   ]);
   expect(core.contactHistory().map((contact) => contact.status)).toEqual(["Contacted"]);
+});
+
+test("an Email that went out but could not be recorded is reported as sent, not as failed", async () => {
+  const { core, mailSender, contactId, failRecordingSentMessages } = await aContactWithADraft();
+  failRecordingSentMessages();
+
+  const failure = await core.sendEmail(contactId, { subject: "Edited subject", body: "Edited body" }).then(
+    () => expect.unreachable("recording the Sent Message should have failed"),
+    (rejection: unknown) => rejection,
+  );
+
+  expect(failure).toBeInstanceOf(EmailSentButNotRecordedError);
+  expect(mailSender.sentEmails).toHaveLength(1);
+  expect(sendFailureMessage(failure)).toBe(
+    "The Email was sent, but the app could not save it. Do not send it again: press \"I've sent it\" to save it.",
+  );
 });
 
 async function theFailureMessageWhenSendingFailsWith(error: Error) {

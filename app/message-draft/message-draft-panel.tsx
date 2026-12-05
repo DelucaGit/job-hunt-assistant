@@ -128,8 +128,10 @@ export function MessageDraftPanel({
   const [isGenerating, startGenerating] = useTransition();
   const [isSaving, startSaving] = useTransition();
   const [isSending, startSending] = useTransition();
+  // Set once an Email went out but its Sent Message was not saved: it must not be sent a second time.
+  const [emailWentOut, setEmailWentOut] = useState(false);
   const isBusy = isGenerating || isSaving || isSending;
-  const sendTo = draft?.channel === "Email" ? emailRecipient : null;
+  const sendTo = draft?.channel === "Email" && !emailWentOut ? emailRecipient : null;
 
   function writeDraft(write: () => Promise<GenerateDraftResult>) {
     setFailure(null);
@@ -164,6 +166,7 @@ export function MessageDraftPanel({
     setFailure(null);
     startSending(async () => {
       const result = await sendEmail(tab, contactId, finalMessage);
+      if (result.status === "sent-not-saved") setEmailWentOut(true);
       setFailure(result.message);
     });
   }

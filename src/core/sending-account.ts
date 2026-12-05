@@ -8,3 +8,14 @@ export class SendingAccountRejectedError extends Error {
     this.name = "SendingAccountRejectedError";
   }
 }
+
+/**
+ * How sending an Email rejects when the Email did go out through the Sending Account but the
+ * Sent Message could not be stored. It must not be sent again; "I've sent it" can still record it.
+ */
+export class EmailSentButNotRecordedError extends Error {
+  constructor(options?: ErrorOptions) {
+    super("The Email was sent, but its Sent Message could not be stored.", options);
+    this.name = "EmailSentButNotRecordedError";
+  }
+}
