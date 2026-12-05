@@ -217,6 +217,7 @@ function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: Con
       channel={channel}
       initialDraft={initialDraft}
       initialPastedProfile={core.pastedProfile(contact.id)}
+      emailRecipient={core.emailSendingAvailable() ? contact.email : null}
       contextSections={contextSections}
     />
   );
