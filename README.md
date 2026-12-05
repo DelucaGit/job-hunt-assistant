@@ -72,6 +72,24 @@ Under a draft, quick buttons (**Shorter**, **More casual**, **More formal**, **M
 
 New drafts learn your voice from your recent Sent Messages: of the last 20, the five you edited most are passed as examples, and for heavily edited ones the agent also sees the draft you were given, so it learns what you changed.
 
+## Send Emails from the app
+
+With a Sending Account set up, an Email draft shows who it goes to and gets a **Send** button. Press it, check the recipient and subject in the confirmation, and the app sends the Email as plain text from your Gmail address through Gmail's SMTP server. It appears in your Gmail "Sent" folder like any other mail. The final text is saved as a Sent Message and the Contact Status changes exactly as with **I've sent it**, which, together with the copy buttons, stays available for sending from somewhere else. Connection Notes and LinkedIn Messages are never sent by the app.
+
+To set it up:
+
+1. Turn on 2-Step Verification for your Google account (an app password needs it).
+2. Create an app password at <https://myaccount.google.com/apppasswords>. It stops working if you change your Google password; then create a new one.
+3. Put these in `.env.local` in the project folder (it is ignored by git) and restart the app:
+
+```sh
+GMAIL_ADDRESS=you@gmail.com
+GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+GMAIL_FROM_NAME=Your Name
+```
+
+`GMAIL_FROM_NAME` is optional: it is the name the Contact sees next to your address. The spaces Google shows in the app password are ignored. Without `GMAIL_ADDRESS` and `GMAIL_APP_PASSWORD` the app works as before: copy the draft, send it yourself and press **I've sent it**. The app password stays on your computer and is never shown in the app or written to a log.
+
 ## Schedule the Daily Run
 
 ```sh
@@ -107,7 +125,7 @@ npm run typecheck
 ## Layout
 
 - `src/core/`: the core module. Its public interface (`createJobHuntCore`) is what the UI, the Daily Run script and the tests call. It depends only on the interfaces in `src/core/ports.ts`.
-- `src/adapters/`: the edge. Platsbanken and career page Job Ad sources, the Claude Agent SDK agent and Message Draft writer (run on your Claude Code login; keep `ANTHROPIC_API_KEY` unset), system clock and SQLite storage.
+- `src/adapters/`: the edge. Platsbanken and career page Job Ad sources, the Claude Agent SDK agent and Message Draft writer (run on your Claude Code login; keep `ANTHROPIC_API_KEY` unset), the Gmail SMTP mail sender, system clock and SQLite storage.
 - `src/composition/`: wires the real adapters to the core for the app and the script.
 - `app/`: the Next.js App Router UI. One folder per part of the app (`sidebar/`, `contact-tab/`, `message-draft/`, the route folders) and `shared/` for what several parts use. A component's styles are in the `.css` file with the same name next to it; `app/globals.css` only imports them, in a fixed order.
 - `scripts/`: the Daily Run script, the app launcher, and the scripts that register and remove the scheduled task.
