@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { SendingAccountRejected } from "@/core";
+import { SendingAccountRejectedError } from "@/core";
 import type { ContactPerson } from "@/core";
 import { sendFailureLogLine, sendFailureMessage } from "../app/message-draft/send-failure";
 import { aFoundJobAd, createTestCore } from "./support/test-core";
@@ -67,7 +67,7 @@ async function theFailureMessageWhenSendingFailsWith(error: Error) {
 }
 
 test("when the Sending Account login is rejected, the message hints at the app password", async () => {
-  const message = await theFailureMessageWhenSendingFailsWith(new SendingAccountRejected());
+  const message = await theFailureMessageWhenSendingFailsWith(new SendingAccountRejectedError());
 
   expect(message).toBe(
     "The Email was not sent: Gmail did not accept the app password. It may be wrong, or revoked after a Google password change.",

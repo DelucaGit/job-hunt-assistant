@@ -1,10 +1,10 @@
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
-import { SendingAccountRejected } from "@/core";
+import { SendingAccountRejectedError } from "@/core";
 import type { MailSender, OutgoingEmail } from "@/core";
 
-export type GmailAccount = {
+export type SendingAccount = {
   address: string;
   appPassword: string;
   fromName: string | null;
@@ -18,7 +18,7 @@ export class GmailMailSender implements MailSender {
   private readonly transporter: Transporter<SMTPTransport.SentMessageInfo>;
   private readonly from: { name: string; address: string } | string;
 
-  constructor(account: GmailAccount) {
+  constructor(account: SendingAccount) {
     this.transporter = nodemailer.createTransport({
       host: "smtp.gmail.com",
       port: 465,
@@ -35,7 +35,7 @@ export class GmailMailSender implements MailSender {
     try {
       info = await this.transporter.sendMail({ from: this.from, to, subject, text: body });
     } catch (error) {
-      throw isLoginRefused(error) ? new SendingAccountRejected() : error;
+      throw isLoginRefused(error) ? new SendingAccountRejectedError() : error;
     }
     return info.messageId;
   }
