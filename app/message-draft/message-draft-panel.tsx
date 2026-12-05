@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { connectionNoteMaximumLength, hasSubject } from "@/core";
 import type { Channel } from "@/core";
 import { DraftRewriteControls } from "./draft-rewrite-controls";
+import { useEmailComposeTarget } from "./email-compose";
 import { generateMessageDraft, markMessageSent, rewriteMessageDraft, sendEmail } from "./message-actions";
 import type { DraftRewriteChoice, EditableDraft, GenerateDraftResult, ShownDraft } from "./message-actions";
 import type { ContactTabSlug } from "../contact-tab/contact-tabs";
@@ -147,6 +148,9 @@ export function MessageDraftPanel({
     writeDraft(() => rewriteMessageDraft(contactId, currentDraft, choice));
   }
 
+  const panelRef = useRef<HTMLElement>(null);
+  useEmailComposeTarget({ panel: panelRef, draft, isBusy, rewriteAsEmail: (draft) => rewrite(draft, { channel: "Email" }) });
+
   function markSent(finalMessage: EditableDraft) {
     setFailure(null);
     startSaving(async () => {
@@ -166,7 +170,7 @@ export function MessageDraftPanel({
 
   return (
     <>
-      <section className="message-draft" aria-label="Message">
+      <section ref={panelRef} className="message-draft" aria-label="Message">
         <div className="message-toolbar">
           <StableLabelButton
             label={draft ? "Generate again" : `Generate ${channel}`}
