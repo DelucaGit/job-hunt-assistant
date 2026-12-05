@@ -1,0 +1,42 @@
+.draft-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.draft-rewrite {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.draft-instruction {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.draft-instruction input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.draft-quick-rewrites {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.draft-quick-rewrites .action-button {
+  flex-shrink: 0;
+}
+
+.draft-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+}

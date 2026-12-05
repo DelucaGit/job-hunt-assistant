@@ -1,0 +1,150 @@
+.daily-run-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-md);
+  background: var(--color-bg-secondary);
+}
+
+.daily-run-status {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.daily-run-headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.daily-run-headline-failed {
+  color: var(--color-status-error);
+}
+
+.daily-run-summary {
+  margin: 0;
+  padding-left: calc(var(--size-dot) + var(--space-4));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-run-dot {
+  flex: none;
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--border-radius-full);
+  background: var(--color-text-tertiary);
+}
+
+.daily-run-dot-searching {
+  background: var(--color-accent-primary);
+  animation: daily-run-pulse 1.6s var(--easing-default) infinite;
+}
+
+.daily-run-dot-finished {
+  background: var(--color-status-success);
+}
+
+.daily-run-dot-failed {
+  background: var(--color-status-error);
+}
+
+@keyframes daily-run-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-run-dot-searching {
+    animation: none;
+  }
+}
+
+.daily-run-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-sm);
+  background: var(--color-accent-primary);
+  color: var(--color-text-on-accent);
+  font: inherit;
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--easing-default),
+    border-color var(--duration-fast) var(--easing-default);
+}
+
+.daily-run-button-icon {
+  display: none;
+}
+
+.daily-run-button:hover:not(:disabled) {
+  background: var(--color-accent-primary-hover);
+}
+
+.daily-run-button-quiet {
+  border-color: var(--color-border-primary);
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.daily-run-button-quiet:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+}
+
+.daily-run-button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.daily-run-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .daily-run-headline-text,
+  .daily-run-summary,
+  .daily-run-button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .daily-run-card {
+    justify-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-2);
+  }
+
+  .daily-run-headline {
+    justify-content: center;
+  }
+
+  .daily-run-button {
+    padding: var(--space-3);
+  }
+
+  .daily-run-button-icon {
+    display: block;
+  }
+}

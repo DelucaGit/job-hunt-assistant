@@ -6,8 +6,8 @@ import { after } from "next/server";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { InvalidJobAdError } from "@/core";
 import type { AddedJobAdLanding, AddingReading, JobAdDraft } from "@/core";
-import type { FailedResult } from "../failed-result";
-import { checkboxField, textField } from "../form-fields";
+import type { FailedResult } from "../shared/failed-result";
+import { checkboxField, textField } from "../shared/form-fields";
 import { contactWorkInProgress, markContactWorkFinished, markContactWorkStarted } from "./contact-work";
 import { landingPath } from "./landing";
 

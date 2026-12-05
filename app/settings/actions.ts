@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { InvalidTargetProfileError } from "@/core";
-import type { FailedResult } from "../failed-result";
-import { checkboxField, textField } from "../form-fields";
+import type { FailedResult } from "../shared/failed-result";
+import { checkboxField, textField } from "../shared/form-fields";
 import { ownMessageSeparator } from "./form-format";
 
 export type SaveState = { status: "idle" } | { status: "saved"; message: string } | FailedResult;

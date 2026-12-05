@@ -1,0 +1,25 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+  line-height: var(--line-height-normal);
+}
+
+h1 {
+  font-size: var(--font-size-2xl);
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--font-size-md);
+  margin: 0;
+}
+
+a {
+  color: var(--color-accent-primary);
+}

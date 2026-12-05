@@ -1,0 +1,23 @@
+.company-filter {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  max-width: var(--width-field-narrow);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.company-filter input {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-base);
+}
+
+.company-filter input:focus-visible {
+  outline: var(--border-width-focus) solid var(--color-border-focus);
+  outline-offset: 1px;
+}

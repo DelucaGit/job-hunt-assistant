@@ -1,0 +1,97 @@
+.theme-control {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--space-4);
+  border: none;
+}
+
+.theme-control-legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.theme-control-options {
+  display: flex;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-primary);
+}
+
+.theme-control-option {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.theme-control-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-control-choice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  transition: background-color var(--duration-fast) var(--easing-default),
+    color var(--duration-fast) var(--easing-default);
+}
+
+.theme-control-icon {
+  display: none;
+}
+
+.theme-control-option:hover .theme-control-choice {
+  color: var(--color-text-primary);
+}
+
+.theme-control-option input:checked + .theme-control-choice {
+  background: var(--color-bg-selected);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.theme-control-option input:focus-visible + .theme-control-choice {
+  box-shadow: var(--shadow-focus);
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .theme-control-legend,
+  .theme-control-choice-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .theme-control {
+    padding: 0;
+  }
+
+  .theme-control-options {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .theme-control-choice {
+    padding: var(--space-3);
+  }
+
+  .theme-control-icon {
+    display: block;
+  }
+}

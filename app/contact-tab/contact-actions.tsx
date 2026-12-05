@@ -1,6 +1,6 @@
 import type { StatusChange } from "@/core";
-import { changeContactStatus } from "./actions";
-import type { ContactTabSlug } from "./contact-tab/contact-tabs";
+import { changeContactStatus } from "../actions";
+import type { ContactTabSlug } from "./contact-tabs";
 
 const buttonLabels: Record<StatusChange, string> = {
   Contacted: "Mark Contacted",

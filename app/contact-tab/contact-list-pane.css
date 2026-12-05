@@ -1,0 +1,93 @@
+.contact-list-pane {
+  position: sticky;
+  top: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-height: calc(100vh - 2 * var(--space-7));
+  min-width: 0;
+}
+
+.contact-list-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: var(--space-4);
+  min-height: var(--space-4);
+}
+
+.contact-list-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.contact-list-first-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.contact-list-channel {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: center;
+  color: currentColor;
+}
+
+.contact-list-channel:empty {
+  display: none;
+}
+
+.contact-list-channel-icon {
+  display: inline-flex;
+}
+
+.contact-list-name,
+.contact-list-company,
+.contact-list-job-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contact-list-name {
+  flex-shrink: 0;
+  max-width: 60%;
+  font-weight: var(--font-weight-semibold);
+}
+
+.contact-list-company {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.contact-list-job-ad {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.contact-list-trailing {
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.contact-list-trailing:empty {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .contact-list-pane {
+    position: static;
+    max-height: none;
+  }
+}

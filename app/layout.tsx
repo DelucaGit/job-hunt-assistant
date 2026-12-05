@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { Sidebar } from "./sidebar";
-import { parseThemeChoice, themeAttributeFor, themeCookieName } from "./theme";
+import { Sidebar } from "./sidebar/sidebar";
+import { parseThemeChoice, themeAttributeFor, themeCookieName } from "./sidebar/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {

@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { Channel, MessageDraft, MessageLanguage } from "@/core";
-import { knownContactTabPath } from "./contact-tab/contact-tabs";
-import type { ContactTabSlug } from "./contact-tab/contact-tabs";
-import type { FailedResult } from "./failed-result";
+import { knownContactTabPath } from "../contact-tab/contact-tabs";
+import type { ContactTabSlug } from "../contact-tab/contact-tabs";
+import type { FailedResult } from "../shared/failed-result";
 
 export type EditableDraft = {
   subject: string;

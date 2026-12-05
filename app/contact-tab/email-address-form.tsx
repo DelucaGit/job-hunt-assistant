@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { FormEvent } from "react";
-import { saveContactEmail } from "./actions";
+import { saveContactEmail } from "../actions";
 
 export function EmailAddressForm({ contactId }: { contactId: number }) {
   const [email, setEmail] = useState("");

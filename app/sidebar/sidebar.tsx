@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { Building2, type LucideIcon, SquarePlus, Target, UserRound } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import type { CountedTabName, TabCount, TabCounts, TabName } from "@/core";
-import { currentDailyRunState } from "./actions";
-import { contactWorkInProgress } from "./add-job-ad/contact-work";
+import { currentDailyRunState } from "../actions";
+import { contactWorkInProgress } from "../add-job-ad/contact-work";
 import { ContactWorkWatcher } from "./contact-work-watcher";
 import { DailyRunCard } from "./daily-run-card";
 import { type MenuDestination, MobileMenu } from "./mobile-menu";
 import { SidebarLink } from "./sidebar-link";
-import { tabNames, tabPath, tabs } from "./tabs";
+import { tabNames, tabPath, tabs } from "../tabs";
 import type { ThemeChoice } from "./theme";
 import { ThemeControl } from "./theme-control";
 

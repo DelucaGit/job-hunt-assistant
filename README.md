@@ -109,7 +109,7 @@ npm run typecheck
 - `src/core/`: the core module. Its public interface (`createJobHuntCore`) is what the UI, the Daily Run script and the tests call. It depends only on the interfaces in `src/core/ports.ts`.
 - `src/adapters/`: the edge. Platsbanken and career page Job Ad sources, the Claude Agent SDK agent and Message Draft writer (run on your Claude Code login; keep `ANTHROPIC_API_KEY` unset), system clock and SQLite storage.
 - `src/composition/`: wires the real adapters to the core for the app and the script.
-- `app/`: the Next.js App Router UI.
+- `app/`: the Next.js App Router UI. One folder per part of the app (`sidebar/`, `contact-tab/`, `message-draft/`, the route folders) and `shared/` for what several parts use. A component's styles are in the `.css` file with the same name next to it; `app/globals.css` only imports them, in a fixed order.
 - `scripts/`: the Daily Run script, the app launcher, and the scripts that register and remove the scheduled task.
 - `seed/`: the Target Profile used to seed the database on the first run.
 - `tests/`: tests through the core's interface, with a fake Job Ad source, a controllable clock and in-memory SQLite (`tests/support/`).

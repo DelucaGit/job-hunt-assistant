@@ -1,0 +1,29 @@
+.contact-status-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.contact-status-filter-link {
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-full);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+.contact-status-filter-link:hover {
+  background: var(--color-bg-hover);
+}
+
+.contact-status-filter-link:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.contact-status-filter-link[aria-current="true"] {
+  border-color: var(--color-accent-primary);
+  background: var(--color-accent-primary);
+  color: var(--color-text-on-accent);
+}

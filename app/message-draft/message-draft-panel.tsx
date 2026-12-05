@@ -7,7 +7,7 @@ import type { Channel } from "@/core";
 import { DraftRewriteControls } from "./draft-rewrite-controls";
 import { generateMessageDraft, markMessageSent, rewriteMessageDraft } from "./message-actions";
 import type { DraftRewriteChoice, EditableDraft, GenerateDraftResult, ShownDraft } from "./message-actions";
-import type { ContactTabSlug } from "./contact-tab/contact-tabs";
+import type { ContactTabSlug } from "../contact-tab/contact-tabs";
 import { PastedProfileBox } from "./pasted-profile-box";
 import { StableLabelButton } from "./stable-label-button";
 

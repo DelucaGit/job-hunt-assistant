@@ -3,8 +3,8 @@
 import { Play, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { currentDailyRunState, runDailyNow, startDailyRunIfDue } from "./actions";
-import type { DailyRunState, FinishedDailyRunState } from "./actions";
+import { currentDailyRunState, runDailyNow, startDailyRunIfDue } from "../actions";
+import type { DailyRunState, FinishedDailyRunState } from "../actions";
 
 const initialState: DailyRunState = { status: "idle" };
 const pollIntervalMilliseconds = 3000;

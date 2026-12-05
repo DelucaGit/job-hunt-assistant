@@ -2,11 +2,11 @@ import { Mail, Phone } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { draftChannelFor, statusChangesFor } from "@/core";
 import type { Contact, ContactResearchFact, FollowUpReason, JobAd, SentMessage } from "@/core";
-import { LinkedInBadge } from "../channel-icons";
-import { ContactActions } from "../contact-actions";
-import { ContactOverflowMenu } from "../contact-overflow-menu";
-import { EmailAddressForm } from "../email-address-form";
-import { MessageDraftPanel } from "../message-draft-panel";
+import { LinkedInBadge } from "../shared/channel-icons";
+import { ContactActions } from "./contact-actions";
+import { ContactOverflowMenu } from "./contact-overflow-menu";
+import { EmailAddressForm } from "./email-address-form";
+import { MessageDraftPanel } from "../message-draft/message-draft-panel";
 import type { ContactTabSlug, ContactWithJobAds } from "./contact-tabs";
 
 function LinkedJobAd({ ad }: { ad: JobAd }) {

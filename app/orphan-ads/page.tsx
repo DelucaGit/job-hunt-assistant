@@ -2,8 +2,8 @@ import { sharedAppCore } from "@/composition/shared-app-core";
 import { contactSearchUrlOf } from "@/core";
 import type { OrphanAd } from "@/core";
 import { addedJobAdParam } from "../add-job-ad/landing";
-import { MarkSeenOnLeave } from "../mark-seen-on-leave";
-import { UnseenDot } from "../unseen-dot";
+import { MarkSeenOnLeave } from "./mark-seen-on-leave";
+import { UnseenDot } from "../shared/unseen-dot";
 import { markOrphanAdsSeen } from "./actions";
 import { FocusOnArrival } from "./focus-on-arrival";
 

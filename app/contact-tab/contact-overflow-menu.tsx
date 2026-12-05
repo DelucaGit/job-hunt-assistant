@@ -3,8 +3,8 @@
 import { Ellipsis } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FocusEvent, FormEvent, KeyboardEvent } from "react";
-import { eraseContact } from "./actions";
-import type { ContactTabSlug } from "./contact-tab/contact-tabs";
+import { eraseContact } from "../actions";
+import type { ContactTabSlug } from "./contact-tabs";
 
 function confirmErase(event: FormEvent<HTMLFormElement>, name: string) {
   const confirmed = window.confirm(`Erase everything about ${name}? They will never be suggested again.`);

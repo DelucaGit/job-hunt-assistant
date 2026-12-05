@@ -1,0 +1,17 @@
+.contact-tab {
+  display: grid;
+  grid-template-columns: var(--width-list-pane) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .contact-tab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contact-tab[data-shown-pane="detail"] .contact-list-pane,
+  .contact-tab[data-shown-pane="list"] .contact-detail-pane {
+    display: none;
+  }
+}
