@@ -59,7 +59,7 @@ A personal message written for one Contact that the user edits and then sends th
 _Avoid_: Template, AI message
 
 **Sent Message**:
-The final text of a Message Draft, including the user's edits, at the moment the user marks it as sent or the app sends it as an Email; recent ones teach future drafts the user's voice.
+The final text of a Message Draft, including the user's edits, at the moment the user marks it as sent or the app sends it as an Email; recent ones teach future drafts the user's voice. One the app sent keeps the Email's Message-ID, for matching replies later.
 _Avoid_: Outbox, history
 
 **Sending Account**:
