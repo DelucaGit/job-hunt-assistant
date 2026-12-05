@@ -7,6 +7,7 @@ import type { Channel, MessageDraft, MessageLanguage } from "@/core";
 import { knownContactTabPath } from "../contact-tab/contact-tabs";
 import type { ContactTabSlug } from "../contact-tab/contact-tabs";
 import type { FailedResult } from "../shared/failed-result";
+import { sendFailureLogLine, sendFailureMessage } from "./send-failure";
 
 export type EditableDraft = {
   subject: string;
@@ -31,7 +32,6 @@ export type SavePastedProfileResult = { status: "saved" } | FailedResult;
 const draftFailedMessage = "Could not write a Message Draft right now. Try again later.";
 const markSentFailedMessage = "Could not save the Sent Message. Try again.";
 const pastedProfileFailedMessage = "Could not save the Pasted Profile. Try again.";
-const sendEmailFailedMessage = "The Email was not sent. Try again.";
 
 function shownDraftOf({ subject, body, channel, language }: MessageDraft): ShownDraft {
   return { subject, body, channel, language };
@@ -89,16 +89,6 @@ export async function markMessageSent(
   redirect(tabPath);
 }
 
-/**
- * Logs only the SMTP error code and response code: the full error object from the mail
- * transport can carry the login exchange, and the app password must never reach a log.
- */
-function sendFailureSummary(error: unknown): string {
-  if (!(error instanceof Error)) return "unknown error";
-  const { code, responseCode } = error as Error & { code?: unknown; responseCode?: unknown };
-  return `${error.name} code=${String(code ?? "none")} responseCode=${String(responseCode ?? "none")}`;
-}
-
 export async function sendEmail(
   tab: ContactTabSlug,
   contactId: number,
@@ -108,8 +98,8 @@ export async function sendEmail(
   try {
     await sharedAppCore().sendEmail(contactId, { subject: finalMessage.subject, body: finalMessage.body });
   } catch (error) {
-    console.error("Sending the Email failed:", sendFailureSummary(error));
-    return { status: "failed", message: sendEmailFailedMessage };
+    console.error(sendFailureLogLine(error));
+    return { status: "failed", message: sendFailureMessage(error) };
   }
   revalidatePath("/", "layout");
   redirect(tabPath);
