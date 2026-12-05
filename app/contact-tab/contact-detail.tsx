@@ -93,7 +93,7 @@ function ContactIconLinks({ contact }: { contact: Contact }) {
 }
 
 function ContactDetailHeader({ contact, tab }: { contact: Contact; tab: ContactTabSlug }) {
-  const canContactByEmail = sharedAppCore().canContactByEmail(contact);
+  const canContactByEmail = sharedAppCore().emailRecipientOf(contact) !== null;
   return (
     <header className="contact-detail-header">
       <div className="contact-detail-heading">
@@ -221,7 +221,7 @@ function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: Con
       channel={channel}
       initialDraft={initialDraft}
       initialPastedProfile={core.pastedProfile(contact.id)}
-      emailRecipient={core.emailSendingAvailable() ? contact.email : null}
+      emailRecipient={core.emailRecipientOf(contact)}
       contextSections={contextSections}
     />
   );

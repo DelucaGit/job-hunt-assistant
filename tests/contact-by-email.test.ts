@@ -19,13 +19,13 @@ async function anAdContact(person: ContactPerson, options?: TestCoreOptions) {
 test("a New Contact with an email address can be contacted by Email", async () => {
   const { core, contact } = await anAdContact(anna);
 
-  expect(core.canContactByEmail(contact)).toBe(true);
+  expect(core.emailRecipientOf(contact)).toBe("anna@example.se");
 });
 
 test("a Contact without an email address cannot be contacted by Email", async () => {
   const { core, contact } = await anAdContact(bo);
 
-  expect(core.canContactByEmail(contact)).toBe(false);
+  expect(core.emailRecipientOf(contact)).toBeNull();
 });
 
 test("a Contacted Contact waiting for a reply cannot be contacted by Email again", async () => {
@@ -34,7 +34,7 @@ test("a Contacted Contact waiting for a reply cannot be contacted by Email again
 
   const [contacted] = core.contactHistory();
   expect(contacted.status).toBe("Contacted");
-  expect(core.canContactByEmail(contacted)).toBe(false);
+  expect(core.emailRecipientOf(contacted)).toBeNull();
 });
 
 test("a Contact in Follow Up with an email address can be contacted by Email", async () => {
@@ -44,7 +44,7 @@ test("a Contact in Follow Up with an email address can be contacted by Email", a
 
   const [followUp] = core.followUp();
   expect(followUp.status).toBe("Follow Up");
-  expect(core.canContactByEmail(followUp)).toBe(true);
+  expect(core.emailRecipientOf(followUp)).toBe("anna@example.se");
 });
 
 test("an Accepted Contact whose email address became known can be sent an Email instead of a LinkedIn Message", async () => {
@@ -56,7 +56,7 @@ test("an Accepted Contact whose email address became known can be sent an Email 
 
   const [accepted] = core.contactHistory();
   expect(accepted.status).toBe("Accepted");
-  expect(core.canContactByEmail(accepted)).toBe(true);
+  expect(core.emailRecipientOf(accepted)).toBe("bo@example.se");
 
   const email = await core.rewriteMessageDraft(contact.id, { currentDraft: linkedInMessage, channel: "Email" });
   await core.sendEmail(contact.id, { subject: email.subject, body: email.body });
@@ -68,5 +68,5 @@ test("an Accepted Contact whose email address became known can be sent an Email 
 test("no Contact can be contacted by Email when Email sending is not set up", async () => {
   const { core, contact } = await anAdContact(anna, { emailSending: false });
 
-  expect(core.canContactByEmail(contact)).toBe(false);
+  expect(core.emailRecipientOf(contact)).toBeNull();
 });

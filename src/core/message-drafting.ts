@@ -23,8 +23,7 @@ export type MessageDrafting = {
   rewrite(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   draftOf(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
-  emailSendingAvailable(): boolean;
-  canContactByEmail(contact: Contact): boolean;
+  emailRecipientOf(contact: Contact): string | null;
   sendEmail(contactId: number, finalMessage: FinalMessage): Promise<void>;
   sentMessages(contactId: number): SentMessage[];
   pastedProfile(contactId: number): string | null;
@@ -125,6 +124,12 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
     return draft;
   }
 
+  /** The one rule for who can be emailed: sending is set up, the address is known and a draft can be written now. */
+  function emailRecipientOf(contact: Contact): string | null {
+    if (mailSender === undefined || draftChannelFor(contact) === null) return null;
+    return contact.email;
+  }
+
   function recordSent(contactId: number, finalMessage: FinalMessage, messageId: string | null): void {
     const sentAt = clock.now().toISOString();
     const newStatus = statusAfterSending(contacts.existingContact(contactId), sentAt);
@@ -166,21 +171,16 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
       recordSent(contactId, finalMessage, null);
     },
 
-    emailSendingAvailable() {
-      return mailSender !== undefined;
-    },
-
-    canContactByEmail(contact) {
-      return mailSender !== undefined && contact.email !== null && draftChannelFor(contact) !== null;
-    },
+    emailRecipientOf,
 
     async sendEmail(contactId, finalMessage) {
       if (mailSender === undefined) throw new SendingAccountNotSetUpError();
       const contact = contacts.existingContact(contactId);
       const draft = existingMessageDraft(contactId);
       if (draft.channel !== "Email") throw new Error(`Contact ${contactId}'s Message Draft is a ${draft.channel}, not an Email.`);
-      if (contact.email === null) throw new Error(`Contact ${contactId} has no email address.`);
-      const messageId = await mailSender.sendEmail({ to: contact.email, subject: finalMessage.subject, body: finalMessage.body });
+      const to = emailRecipientOf(contact);
+      if (to === null) throw new Error(`Contact ${contactId} cannot be sent an Email now.`);
+      const messageId = await mailSender.sendEmail({ to, subject: finalMessage.subject, body: finalMessage.body });
       try {
         recordSent(contactId, finalMessage, messageId);
       } catch (error) {

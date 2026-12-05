@@ -52,8 +52,8 @@ export type JobHuntCore = {
   rewriteMessageDraft(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   messageDraft(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
-  emailSendingAvailable(): boolean;
-  canContactByEmail(contact: Contact): boolean;
+  /** The address an Email to the Contact would go to, or null when the Contact cannot be emailed from the app now. */
+  emailRecipientOf(contact: Contact): string | null;
   sendEmail(contactId: number, finalMessage: FinalMessage): Promise<void>;
   sentMessages(contactId: number): SentMessage[];
   pastedProfile(contactId: number): string | null;
@@ -120,8 +120,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     rewriteMessageDraft: drafting.rewrite,
     messageDraft: drafting.draftOf,
     markSent: drafting.markSent,
-    emailSendingAvailable: drafting.emailSendingAvailable,
-    canContactByEmail: drafting.canContactByEmail,
+    emailRecipientOf: drafting.emailRecipientOf,
     sendEmail: drafting.sendEmail,
     sentMessages: drafting.sentMessages,
     pastedProfile: drafting.pastedProfile,

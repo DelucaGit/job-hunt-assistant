@@ -93,7 +93,6 @@ test("an Email sent from the app teaches the next Message Draft the user's voice
 test("without a mail sender, Email sending is unavailable and I've sent it still works", async () => {
   const { core, contactId, draft } = await aContactWithADraft(anna, createTestCore({ emailSending: false }));
 
-  expect(core.emailSendingAvailable()).toBe(false);
   await expect(core.sendEmail(contactId, { subject: draft.subject, body: draft.body })).rejects.toBeInstanceOf(
     SendingAccountNotSetUpError,
   );
@@ -102,10 +101,4 @@ test("without a mail sender, Email sending is unavailable and I've sent it still
   core.markSent(contactId, { subject: draft.subject, body: draft.body });
   expect(core.sentMessages(contactId).map((message) => message.channel)).toEqual(["Email"]);
   expect(core.contactHistory().map((contact) => [contact.id, contact.status])).toEqual([[contactId, "Contacted"]]);
-});
-
-test("with a mail sender, Email sending is available", () => {
-  const { core } = createTestCore();
-
-  expect(core.emailSendingAvailable()).toBe(true);
 });

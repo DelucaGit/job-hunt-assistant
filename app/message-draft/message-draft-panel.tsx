@@ -119,7 +119,7 @@ export function MessageDraftPanel({
   channel: Channel;
   initialDraft: ShownDraft | null;
   initialPastedProfile: string | null;
-  /** The Contact's email address when Email sending is set up, otherwise null. */
+  /** Where an Email to this Contact goes, when the app can send one (JobHuntCore.emailRecipientOf), otherwise null. */
   emailRecipient: string | null;
   contextSections: ReactNode;
 }) {
@@ -131,7 +131,8 @@ export function MessageDraftPanel({
   // Set once an Email went out but its Sent Message was not saved: it must not be sent a second time.
   const [emailWentOut, setEmailWentOut] = useState(false);
   const isBusy = isGenerating || isSaving || isSending;
-  const sendTo = draft?.channel === "Email" && !emailWentOut ? emailRecipient : null;
+  // Null whenever the Send button must not show: not an Email draft, not emailable, or already sent.
+  const recipientIfSendable = draft?.channel === "Email" && !emailWentOut ? emailRecipient : null;
 
   function writeDraft(write: () => Promise<GenerateDraftResult>) {
     setFailure(null);
@@ -186,20 +187,20 @@ export function MessageDraftPanel({
             <div className="message-send-actions">
               <CopyButtons draft={draft} />
               <StableLabelButton
-                className={sendTo ? "action-button" : "action-button action-button-primary"}
+                className={recipientIfSendable ? "action-button" : "action-button action-button-primary"}
                 label="I've sent it"
                 busyLabel="Saving…"
                 busy={isSaving}
                 onClick={() => markSent(sentMessageOf(draft))}
                 disabled={isBusy}
               />
-              {sendTo && (
+              {recipientIfSendable && (
                 <StableLabelButton
                   className="action-button action-button-primary"
                   label="Send"
                   busyLabel="Sending…"
                   busy={isSending}
-                  onClick={() => send(sendTo, sentMessageOf(draft))}
+                  onClick={() => send(recipientIfSendable, sentMessageOf(draft))}
                   disabled={isBusy}
                 />
               )}
@@ -211,7 +212,7 @@ export function MessageDraftPanel({
             {failure}
           </p>
         )}
-        {sendTo && <EmailRecipient recipient={sendTo} />}
+        {recipientIfSendable && <EmailRecipient recipient={recipientIfSendable} />}
         {draft ? (
           <DraftEditor draft={draft} isWriting={isGenerating || isSending} onChange={setDraft} />
         ) : (
