@@ -123,7 +123,7 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
     return draft;
   }
 
-  function recordSent(contactId: number, finalMessage: FinalMessage): void {
+  function recordSent(contactId: number, finalMessage: FinalMessage, messageId: string | null): void {
     const sentAt = clock.now().toISOString();
     const newStatus = statusAfterSending(contacts.existingContact(contactId), sentAt);
     const draft = existingMessageDraft(contactId);
@@ -136,6 +136,7 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
         body: finalMessage.body,
         draftBody: draft.body,
         sentAt,
+        messageId,
       },
       newStatus,
     );
@@ -160,7 +161,7 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
     },
 
     markSent(contactId, finalMessage) {
-      recordSent(contactId, finalMessage);
+      recordSent(contactId, finalMessage, null);
     },
 
     emailSendingAvailable() {
@@ -173,8 +174,8 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
       const draft = existingMessageDraft(contactId);
       if (draft.channel !== "Email") throw new Error(`Contact ${contactId}'s Message Draft is a ${draft.channel}, not an Email.`);
       if (contact.email === null) throw new Error(`Contact ${contactId} has no email address.`);
-      await mailSender.sendEmail({ to: contact.email, subject: finalMessage.subject, body: finalMessage.body });
-      recordSent(contactId, finalMessage);
+      const messageId = await mailSender.sendEmail({ to: contact.email, subject: finalMessage.subject, body: finalMessage.body });
+      recordSent(contactId, finalMessage, messageId);
     },
 
     sentMessages(contactId) {

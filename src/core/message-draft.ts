@@ -72,6 +72,8 @@ export type SentMessage = {
   body: string;
   draftBody: string;
   sentAt: string;
+  /** The Message-ID Gmail accepted an Email sent from the app under; null when recorded through "I've sent it". */
+  messageId: string | null;
 };
 
 export const defaultMessageLanguage: MessageLanguage = "Swedish";
