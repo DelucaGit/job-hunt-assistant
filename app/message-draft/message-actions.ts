@@ -103,8 +103,12 @@ export async function sendEmail(
     await sharedAppCore().sendEmail(contactId, { subject: finalMessage.subject, body: finalMessage.body });
   } catch (error) {
     console.error(sendFailureLogLine(error));
-    const status = error instanceof EmailSentButNotRecordedError ? "sent-not-saved" : "failed";
-    return { status, message: sendFailureMessage(error) };
+    if (error instanceof EmailSentButNotRecordedError) {
+      // The cause is a storage failure, which carries no credentials.
+      console.error("Saving the sent Email failed", error.cause);
+      return { status: "sent-not-saved", message: sendFailureMessage(error) };
+    }
+    return { status: "failed", message: sendFailureMessage(error) };
   }
   revalidatePath("/", "layout");
   redirect(tabPath);

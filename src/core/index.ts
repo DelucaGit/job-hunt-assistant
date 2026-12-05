@@ -65,7 +65,15 @@ export type {
 } from "./message-draft";
 export type { VoiceExample } from "./voice";
 export type { Agent, Clock, JobAdSource, MailSender, MessageWriter, OutgoingEmail, Storage } from "./ports";
-export { EmailSentButNotRecordedError, SendingAccountRejectedError } from "./sending-account";
+export {
+  EmailNotSentError,
+  EmailRejectedError,
+  EmailSentButNotRecordedError,
+  MailServerUnreachableError,
+  SendingAccountNotSetUpError,
+  SendingAccountRejectedError,
+} from "./sending-account";
+export type { SendFailureCodes } from "./sending-account";
 export {
   employerTypes,
   InvalidTargetProfileError,

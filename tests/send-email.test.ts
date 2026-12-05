@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { SendingAccountNotSetUpError } from "@/core";
 import type { ContactPerson } from "@/core";
 import { aFoundJobAd, createTestCore } from "./support/test-core";
 
@@ -93,7 +94,9 @@ test("without a mail sender, Email sending is unavailable and I've sent it still
   const { core, contactId, draft } = await aContactWithADraft(anna, createTestCore({ emailSending: false }));
 
   expect(core.emailSendingAvailable()).toBe(false);
-  await expect(core.sendEmail(contactId, { subject: draft.subject, body: draft.body })).rejects.toThrow();
+  await expect(core.sendEmail(contactId, { subject: draft.subject, body: draft.body })).rejects.toBeInstanceOf(
+    SendingAccountNotSetUpError,
+  );
   expect(core.sentMessages(contactId)).toEqual([]);
 
   core.markSent(contactId, { subject: draft.subject, body: draft.body });

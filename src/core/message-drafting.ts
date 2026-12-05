@@ -15,7 +15,7 @@ import type {
 } from "./message-draft";
 import type { Clock, MailSender, MessageWriter, Storage } from "./ports";
 import type { Profiles } from "./profiles";
-import { EmailSentButNotRecordedError } from "./sending-account";
+import { EmailSentButNotRecordedError, SendingAccountNotSetUpError } from "./sending-account";
 import { chooseVoiceExamples, recentSentMessagesForVoice } from "./voice";
 
 export type MessageDrafting = {
@@ -175,7 +175,7 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
     },
 
     async sendEmail(contactId, finalMessage) {
-      if (mailSender === undefined) throw new Error("Email sending is not set up.");
+      if (mailSender === undefined) throw new SendingAccountNotSetUpError();
       const contact = contacts.existingContact(contactId);
       const draft = existingMessageDraft(contactId);
       if (draft.channel !== "Email") throw new Error(`Contact ${contactId}'s Message Draft is a ${draft.channel}, not an Email.`);

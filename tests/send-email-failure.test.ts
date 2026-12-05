@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { EmailSentButNotRecordedError, SendingAccountRejectedError } from "@/core";
+import {
+  EmailRejectedError,
+  EmailSentButNotRecordedError,
+  MailServerUnreachableError,
+  SendingAccountRejectedError,
+} from "@/core";
 import type { ContactPerson } from "@/core";
 import { sendFailureLogLine, sendFailureMessage } from "../app/message-draft/send-failure";
 import { aFoundJobAd, createTestCore } from "./support/test-core";
@@ -98,11 +103,27 @@ test("any other send failure gives a short message without the error's details",
   expect(message).toBe("The Email was not sent. Try again.");
 });
 
-test("the log line for a failed send names the error code but never its text", () => {
-  const smtpError = Object.assign(new Error("Invalid login: user=me@gmail.com pass=abcd efgh ijkl mnop"), {
-    code: "EAUTH",
-    responseCode: 535,
-  });
+test("when Gmail cannot be reached, the message says so", async () => {
+  const message = await theFailureMessageWhenSendingFailsWith(new MailServerUnreachableError({ code: "ETIMEDOUT" }));
 
-  expect(sendFailureLogLine(smtpError)).toBe("Sending the Email failed: Error code=EAUTH responseCode=535");
+  expect(message).toBe(
+    "The Email was not sent: Gmail could not be reached. Check the internet connection and try again.",
+  );
+});
+
+test("when Gmail refuses the message, the message names its SMTP code", async () => {
+  const message = await theFailureMessageWhenSendingFailsWith(
+    new EmailRejectedError({ code: "EENVELOPE", responseCode: 550 }),
+  );
+
+  expect(message).toBe("The Email was not sent: Gmail refused it (SMTP 550). Check the email address and try again.");
+});
+
+test("the log line for a failed send names the error and its codes but never any text", () => {
+  expect(sendFailureLogLine(new SendingAccountRejectedError({ code: "EAUTH", responseCode: 535 }))).toBe(
+    "Sending the Email failed: SendingAccountRejectedError code=EAUTH responseCode=535",
+  );
+  expect(sendFailureLogLine(new Error("Invalid login: user=me@gmail.com pass=abcd efgh ijkl mnop"))).toBe(
+    "Sending the Email failed: Error code=none responseCode=none",
+  );
 });
