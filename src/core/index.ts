@@ -53,6 +53,7 @@ export type {
 export { channels, connectionNoteMaximumLength, draftChannelFor, hasSubject, messageLanguages } from "./message-draft";
 export type {
   Channel,
+  DraftGeneration,
   DraftRewrite,
   DraftRewriteRequest,
   EarlierMessage,

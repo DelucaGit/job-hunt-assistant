@@ -65,6 +65,23 @@ test("an Accepted Contact whose email address became known can be sent an Email 
   expect(core.sentMessages(contact.id).map(({ channel }) => channel)).toEqual(["Email", "Connection Note"]);
 });
 
+test("an Accepted Contact with no draft yet can have an Email written to contact them by Email", async () => {
+  const { core, mailSender, messageWriter, contact } = await anAdContact(bo);
+  const note = await core.generateMessageDraft(contact.id);
+  core.markSent(contact.id, { subject: note.subject, body: note.body });
+  core.saveEmail(contact.id, "bo@example.se");
+  messageWriter.failWith(new Error("The writer is down."));
+  await expect(core.markAccepted(contact.id)).rejects.toThrow();
+  messageWriter.succeedAgain();
+  expect(core.messageDraft(contact.id)).toBeNull();
+
+  const email = await core.generateMessageDraft(contact.id, { channel: "Email" });
+  await core.sendEmail(contact.id, { subject: email.subject, body: email.body });
+
+  expect(email.channel).toBe("Email");
+  expect(mailSender.sentEmails.map(({ to }) => to)).toEqual(["bo@example.se"]);
+});
+
 test("no Contact can be contacted by Email when Email sending is not set up", async () => {
   const { core, contact } = await anAdContact(anna, { emailSending: false });
 

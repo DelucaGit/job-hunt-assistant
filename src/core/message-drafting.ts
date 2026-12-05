@@ -4,6 +4,7 @@ import type { ContactTracking } from "./contact-tracking";
 import { chooseMessageLanguage, draftChannelFor, hasSubject, maximumLengthOf } from "./message-draft";
 import type {
   Channel,
+  DraftGeneration,
   DraftRewrite,
   DraftRewriteRequest,
   FinalMessage,
@@ -19,7 +20,7 @@ import { EmailSentButNotRecordedError, SendingAccountNotSetUpError } from "./sen
 import { chooseVoiceExamples, recentSentMessagesForVoice } from "./voice";
 
 export type MessageDrafting = {
-  generate(contactId: number): Promise<MessageDraft>;
+  generate(contactId: number, generation?: DraftGeneration): Promise<MessageDraft>;
   rewrite(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   draftOf(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
@@ -151,10 +152,11 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
   }
 
   return {
-    generate(contactId) {
+    generate(contactId, generation = {}) {
       const contact = contacts.existingContact(contactId);
       const pastedProfile = storage.findPastedProfile(contactId);
-      return writeAndSaveMessageDraft(contact, pastedProfile, draftChoiceByRule(contact, pastedProfile));
+      const byRule = draftChoiceByRule(contact, pastedProfile);
+      return writeAndSaveMessageDraft(contact, pastedProfile, { ...byRule, channel: generation.channel ?? byRule.channel });
     },
 
     rewrite(contactId, rewrite) {

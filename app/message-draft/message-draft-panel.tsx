@@ -124,6 +124,8 @@ export function MessageDraftPanel({
   contextSections: ReactNode;
 }) {
   const [draft, setDraft] = useState<ShownDraft | null>(initialDraft);
+  // The Channel Generate writes in: the drafting rule's, until the Contact action chooses Email.
+  const [generateChannel, setGenerateChannel] = useState<Channel>(channel);
   const [failure, setFailure] = useState<string | null>(null);
   const [isGenerating, startGenerating] = useTransition();
   const [isSaving, startSaving] = useTransition();
@@ -144,7 +146,7 @@ export function MessageDraftPanel({
   }
 
   function generate() {
-    writeDraft(() => generateMessageDraft(contactId));
+    writeDraft(() => generateMessageDraft(contactId, generateChannel === channel ? {} : { channel: generateChannel }));
   }
 
   function rewrite(currentDraft: ShownDraft, choice: DraftRewriteChoice) {
@@ -152,7 +154,13 @@ export function MessageDraftPanel({
   }
 
   const panelRef = useRef<HTMLElement>(null);
-  useEmailComposeTarget({ panel: panelRef, draft, isBusy, rewriteAsEmail: (draft) => rewrite(draft, { channel: "Email" }) });
+  useEmailComposeTarget({
+    panel: panelRef,
+    draft,
+    isBusy,
+    rewriteAsEmail: (draft) => rewrite(draft, { channel: "Email" }),
+    chooseEmailForGenerate: () => setGenerateChannel("Email"),
+  });
 
   function markSent(finalMessage: EditableDraft) {
     setFailure(null);
@@ -177,7 +185,7 @@ export function MessageDraftPanel({
       <section ref={panelRef} className="message-draft" aria-label="Message">
         <div className="message-toolbar">
           <StableLabelButton
-            label={draft ? "Generate again" : `Generate ${channel}`}
+            label={draft ? "Generate again" : `Generate ${generateChannel}`}
             busyLabel="Writing…"
             busy={isGenerating}
             onClick={generate}
@@ -216,7 +224,7 @@ export function MessageDraftPanel({
         {draft ? (
           <DraftEditor draft={draft} isWriting={isGenerating || isSending} onChange={setDraft} />
         ) : (
-          <EmptyDraft channel={channel} isWriting={isGenerating} />
+          <EmptyDraft channel={generateChannel} isWriting={isGenerating} />
         )}
         {draft && (
           <DraftRewriteControls

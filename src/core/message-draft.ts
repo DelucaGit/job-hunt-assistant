@@ -47,6 +47,11 @@ export type EarlierMessage = {
   sentAt: string;
 };
 
+/** A Channel chosen by the user over the one the drafting rule would pick, as when contacting by Email. */
+export type DraftGeneration = {
+  channel?: Channel;
+};
+
 export type DraftRewrite = {
   currentDraft: WrittenMessage;
   instruction?: string;

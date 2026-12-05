@@ -8,6 +8,10 @@ export class FakeMessageWriter implements MessageWriter {
     this.failure = error;
   }
 
+  succeedAgain(): void {
+    this.failure = null;
+  }
+
   async writeMessage(request: MessageDraftRequest): Promise<WrittenMessage> {
     if (this.failure) {
       throw this.failure;

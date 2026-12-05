@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { EmailSentButNotRecordedError } from "@/core";
-import type { Channel, MessageDraft, MessageLanguage } from "@/core";
+import type { Channel, DraftGeneration, MessageDraft, MessageLanguage } from "@/core";
 import { knownContactTabPath } from "../contact-tab/contact-tabs";
 import type { ContactTabSlug } from "../contact-tab/contact-tabs";
 import type { FailedResult } from "../shared/failed-result";
@@ -50,8 +50,11 @@ async function readyDraftOrFailure(writeDraft: () => Promise<MessageDraft>): Pro
   }
 }
 
-export async function generateMessageDraft(contactId: number): Promise<GenerateDraftResult> {
-  return readyDraftOrFailure(() => sharedAppCore().generateMessageDraft(contactId));
+export async function generateMessageDraft(
+  contactId: number,
+  generation: DraftGeneration = {},
+): Promise<GenerateDraftResult> {
+  return readyDraftOrFailure(() => sharedAppCore().generateMessageDraft(contactId, generation));
 }
 
 export async function rewriteMessageDraft(

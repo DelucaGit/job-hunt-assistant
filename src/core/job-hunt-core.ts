@@ -8,7 +8,7 @@ import { createDailyRunner } from "./daily-runner";
 import type { JobAdDraft, OrphanAd } from "./job-ad";
 import { createJobAdAdding } from "./job-ad-adding";
 import type { AddedJobAdLanding, AddingReading } from "./job-ad-adding";
-import type { DraftRewrite, FinalMessage, MessageDraft, SentMessage } from "./message-draft";
+import type { DraftGeneration, DraftRewrite, FinalMessage, MessageDraft, SentMessage } from "./message-draft";
 import { createMessageDrafting } from "./message-drafting";
 import type { Agent, Clock, JobAdSource, MailSender, MessageWriter, Storage } from "./ports";
 import { createProfiles } from "./profiles";
@@ -48,7 +48,7 @@ export type JobHuntCore = {
   saveEmail(contactId: number, email: string): void;
   dismiss(contactId: number): void;
   erase(contactId: number): void;
-  generateMessageDraft(contactId: number): Promise<MessageDraft>;
+  generateMessageDraft(contactId: number, generation?: DraftGeneration): Promise<MessageDraft>;
   rewriteMessageDraft(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   messageDraft(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;

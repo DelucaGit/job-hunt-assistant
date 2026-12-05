@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { ShownDraft } from "./message-actions";
 
@@ -8,22 +8,28 @@ type ComposeListener = () => void;
 
 type EmailCompose = {
   compose(): void;
-  subscribe(listener: ComposeListener): () => void;
+  /** Sets the one listener, the Contact's Message Draft panel; returns how to remove it. */
+  listen(listener: ComposeListener): () => void;
 };
 
 const EmailComposeContext = createContext<EmailCompose | null>(null);
 
 /** Lets a "Contact" action and the Message Draft panel of the same Contact talk to each other. */
 export function EmailComposeProvider({ children }: { children: ReactNode }) {
-  const listeners = useRef(new Set<ComposeListener>());
-  const compose = useCallback(() => listeners.current.forEach((listener) => listener()), []);
-  const subscribe = useCallback((listener: ComposeListener) => {
-    listeners.current.add(listener);
-    return () => {
-      listeners.current.delete(listener);
-    };
-  }, []);
-  return <EmailComposeContext value={{ compose, subscribe }}>{children}</EmailComposeContext>;
+  const panelListener = useRef<ComposeListener | null>(null);
+  const emailCompose = useMemo<EmailCompose>(
+    () => ({
+      compose: () => panelListener.current?.(),
+      listen(listener) {
+        panelListener.current = listener;
+        return () => {
+          if (panelListener.current === listener) panelListener.current = null;
+        };
+      },
+    }),
+    [],
+  );
+  return <EmailComposeContext value={emailCompose}>{children}</EmailComposeContext>;
 }
 
 function useEmailComposeContext(): EmailCompose {
@@ -42,21 +48,24 @@ function focusWhereWritingStarts(panel: HTMLElement | null) {
 }
 
 /**
- * When the Contact action is pressed: brings the panel into view, switches the draft to an Email
- * if it is in another Channel, and focuses the subject (or Generate when there is no draft yet).
+ * When the Contact action is pressed: brings the panel into view and makes Email the Channel. It
+ * rewrites a draft in another Channel as an Email, or, with no draft yet, makes Generate write an
+ * Email; then focuses the subject, or Generate when there is no draft yet.
  */
 export function useEmailComposeTarget({
   panel,
   draft,
   isBusy,
   rewriteAsEmail,
+  chooseEmailForGenerate,
 }: {
   panel: RefObject<HTMLElement | null>;
   draft: ShownDraft | null;
   isBusy: boolean;
   rewriteAsEmail: (draft: ShownDraft) => void;
+  chooseEmailForGenerate: () => void;
 }) {
-  const { subscribe } = useEmailComposeContext();
+  const { listen } = useEmailComposeContext();
   const [awaitingEmail, setAwaitingEmail] = useState(false);
 
   const onCompose = useEffectEvent(() => {
@@ -66,10 +75,11 @@ export function useEmailComposeTarget({
       rewriteAsEmail(draft);
       return;
     }
+    if (!draft) chooseEmailForGenerate();
     focusWhereWritingStarts(panel.current);
   });
 
-  useEffect(() => subscribe(() => onCompose()), [subscribe]);
+  useEffect(() => listen(() => onCompose()), [listen]);
 
   useEffect(() => {
     if (!awaitingEmail || isBusy) return;
