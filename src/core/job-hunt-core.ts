@@ -1,7 +1,7 @@
 import type { AboutMe } from "./about-me";
 import type { BlockedCompany, FoundCompany, TargetCompany } from "./company";
 import { createCompanyDirectory } from "./company-directory";
-import type { AdContact, ColdContact, TimedContact } from "./contact";
+import type { AdContact, ColdContact, Contact, TimedContact } from "./contact";
 import { createContactTracking } from "./contact-tracking";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import { createDailyRunner } from "./daily-runner";
@@ -53,6 +53,7 @@ export type JobHuntCore = {
   messageDraft(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
   emailSendingAvailable(): boolean;
+  canContactByEmail(contact: Contact): boolean;
   sendEmail(contactId: number, finalMessage: FinalMessage): Promise<void>;
   sentMessages(contactId: number): SentMessage[];
   pastedProfile(contactId: number): string | null;
@@ -120,6 +121,7 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     messageDraft: drafting.draftOf,
     markSent: drafting.markSent,
     emailSendingAvailable: drafting.emailSendingAvailable,
+    canContactByEmail: drafting.canContactByEmail,
     sendEmail: drafting.sendEmail,
     sentMessages: drafting.sentMessages,
     pastedProfile: drafting.pastedProfile,

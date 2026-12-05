@@ -1,4 +1,4 @@
-import type { HistoryContact } from "./contact";
+import type { Contact, HistoryContact } from "./contact";
 import { statusAfterSending } from "./contact-status";
 import type { ContactTracking } from "./contact-tracking";
 import { chooseMessageLanguage, draftChannelFor, hasSubject, maximumLengthOf } from "./message-draft";
@@ -23,6 +23,7 @@ export type MessageDrafting = {
   draftOf(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
   emailSendingAvailable(): boolean;
+  canContactByEmail(contact: Contact): boolean;
   sendEmail(contactId: number, finalMessage: FinalMessage): Promise<void>;
   sentMessages(contactId: number): SentMessage[];
   pastedProfile(contactId: number): string | null;
@@ -165,6 +166,10 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
 
     emailSendingAvailable() {
       return mailSender !== undefined;
+    },
+
+    canContactByEmail(contact) {
+      return mailSender !== undefined && contact.email !== null && draftChannelFor(contact) !== null;
     },
 
     async sendEmail(contactId, finalMessage) {
