@@ -5,6 +5,7 @@ import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
 import { ControllableClock } from "./controllable-clock";
 import { FakeAgent } from "./fake-agent";
 import { FakeJobAdSource } from "./fake-job-ad-source";
+import { FakeMailSender } from "./fake-mail-sender";
 import { FakeMessageWriter } from "./fake-message-writer";
 
 const testProfileSeed: ProfileSeed = {
@@ -18,12 +19,17 @@ const testProfileSeed: ProfileSeed = {
   aboutMe: { text: "A developer in Växjö.", ownMessages: [] },
 };
 
-export function createTestCore() {
+export type TestCoreOptions = {
+  emailSending?: boolean;
+};
+
+export function createTestCore({ emailSending = true }: TestCoreOptions = {}) {
   const jobAdSource = new FakeJobAdSource("platsbanken");
   const careerPageSource = new FakeJobAdSource("career-page");
   const manualSource = new FakeJobAdSource("manual");
   const agent = new FakeAgent();
   const messageWriter = new FakeMessageWriter();
+  const mailSender = new FakeMailSender();
   const clock = new ControllableClock(new Date("2026-12-01T07:00:00"));
   const database = openDatabase(":memory:");
   const coreOnSameDatabase = () =>
@@ -31,12 +37,23 @@ export function createTestCore() {
       jobAdSources: [jobAdSource, careerPageSource, manualSource],
       agent,
       messageWriter,
+      mailSender: emailSending ? mailSender : undefined,
       clock,
       storage: createSqliteStorage(database),
       seed: testProfileSeed,
     });
   const core = coreOnSameDatabase();
-  return { core, restartedCore: coreOnSameDatabase, jobAdSource, careerPageSource, manualSource, agent, messageWriter, clock };
+  return {
+    core,
+    restartedCore: coreOnSameDatabase,
+    jobAdSource,
+    careerPageSource,
+    manualSource,
+    agent,
+    messageWriter,
+    mailSender,
+    clock,
+  };
 }
 
 export function aFoundJobAd(overrides: Partial<FoundJobAd> = {}): FoundJobAd {

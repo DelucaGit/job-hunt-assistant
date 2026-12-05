@@ -64,7 +64,7 @@ export type {
   WrittenMessage,
 } from "./message-draft";
 export type { VoiceExample } from "./voice";
-export type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
+export type { Agent, Clock, JobAdSource, MailSender, MessageWriter, OutgoingEmail, Storage } from "./ports";
 export {
   employerTypes,
   InvalidTargetProfileError,

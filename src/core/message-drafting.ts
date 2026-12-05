@@ -13,7 +13,7 @@ import type {
   SentMessage,
   WrittenMessage,
 } from "./message-draft";
-import type { Clock, MessageWriter, Storage } from "./ports";
+import type { Clock, MailSender, MessageWriter, Storage } from "./ports";
 import type { Profiles } from "./profiles";
 import { chooseVoiceExamples, recentSentMessagesForVoice } from "./voice";
 
@@ -22,6 +22,8 @@ export type MessageDrafting = {
   rewrite(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   draftOf(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
+  emailSendingAvailable(): boolean;
+  sendEmail(contactId: number, finalMessage: FinalMessage): Promise<void>;
   sentMessages(contactId: number): SentMessage[];
   pastedProfile(contactId: number): string | null;
   savePastedProfile(contactId: number, text: string): void;
@@ -29,6 +31,7 @@ export type MessageDrafting = {
 
 export type MessageDraftingDependencies = {
   messageWriter: MessageWriter;
+  mailSender?: MailSender;
   clock: Clock;
   storage: Storage;
   profiles: Profiles;
@@ -42,7 +45,7 @@ type DraftChoice = {
 };
 
 export function createMessageDrafting(dependencies: MessageDraftingDependencies): MessageDrafting {
-  const { messageWriter, clock, storage, profiles, contacts } = dependencies;
+  const { messageWriter, mailSender, clock, storage, profiles, contacts } = dependencies;
 
   function existingMessageDraft(contactId: number): MessageDraft {
     const draft = storage.findMessageDraft(contactId);
@@ -120,6 +123,25 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
     return draft;
   }
 
+  function recordSent(contactId: number, finalMessage: FinalMessage): void {
+    const sentAt = clock.now().toISOString();
+    const newStatus = statusAfterSending(contacts.existingContact(contactId), sentAt);
+    const draft = existingMessageDraft(contactId);
+    storage.recordSentMessage(
+      {
+        contactId,
+        channel: draft.channel,
+        language: draft.language,
+        subject: finalMessage.subject,
+        body: finalMessage.body,
+        draftBody: draft.body,
+        sentAt,
+      },
+      newStatus,
+    );
+    contacts.recordActivity(contactId);
+  }
+
   return {
     generate(contactId) {
       const contact = contacts.existingContact(contactId);
@@ -138,22 +160,21 @@ export function createMessageDrafting(dependencies: MessageDraftingDependencies)
     },
 
     markSent(contactId, finalMessage) {
-      const sentAt = clock.now().toISOString();
-      const newStatus = statusAfterSending(contacts.existingContact(contactId), sentAt);
+      recordSent(contactId, finalMessage);
+    },
+
+    emailSendingAvailable() {
+      return mailSender !== undefined;
+    },
+
+    async sendEmail(contactId, finalMessage) {
+      if (mailSender === undefined) throw new Error("Email sending is not set up.");
+      const contact = contacts.existingContact(contactId);
       const draft = existingMessageDraft(contactId);
-      storage.recordSentMessage(
-        {
-          contactId,
-          channel: draft.channel,
-          language: draft.language,
-          subject: finalMessage.subject,
-          body: finalMessage.body,
-          draftBody: draft.body,
-          sentAt,
-        },
-        newStatus,
-      );
-      contacts.recordActivity(contactId);
+      if (draft.channel !== "Email") throw new Error(`Contact ${contactId}'s Message Draft is a ${draft.channel}, not an Email.`);
+      if (contact.email === null) throw new Error(`Contact ${contactId} has no email address.`);
+      await mailSender.sendEmail({ to: contact.email, subject: finalMessage.subject, body: finalMessage.body });
+      recordSent(contactId, finalMessage);
     },
 
     sentMessages(contactId) {

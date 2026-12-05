@@ -10,7 +10,7 @@ import { createJobAdAdding } from "./job-ad-adding";
 import type { AddedJobAdLanding, AddingReading } from "./job-ad-adding";
 import type { DraftRewrite, FinalMessage, MessageDraft, SentMessage } from "./message-draft";
 import { createMessageDrafting } from "./message-drafting";
-import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
+import type { Agent, Clock, JobAdSource, MailSender, MessageWriter, Storage } from "./ports";
 import { createProfiles } from "./profiles";
 import type { ProfileSeed } from "./profiles";
 import { createTabs } from "./tabs";
@@ -21,6 +21,8 @@ export type JobHuntCoreDependencies = {
   jobAdSources: JobAdSource[];
   agent: Agent;
   messageWriter: MessageWriter;
+  /** Optional: without it, Email sending is unavailable and only "I've sent it" records a Sent Message. */
+  mailSender?: MailSender;
   clock: Clock;
   storage: Storage;
   seed: ProfileSeed;
@@ -50,6 +52,8 @@ export type JobHuntCore = {
   rewriteMessageDraft(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   messageDraft(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
+  emailSendingAvailable(): boolean;
+  sendEmail(contactId: number, finalMessage: FinalMessage): Promise<void>;
   sentMessages(contactId: number): SentMessage[];
   pastedProfile(contactId: number): string | null;
   savePastedProfile(contactId: number, text: string): void;
@@ -69,12 +73,12 @@ export type JobHuntCore = {
 };
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
-  const { jobAdSources, agent, messageWriter, clock, storage, seed } = dependencies;
+  const { jobAdSources, agent, messageWriter, mailSender, clock, storage, seed } = dependencies;
   const companies = createCompanyDirectory(storage);
   const profiles = createProfiles(storage, seed);
   const contacts = createContactTracking(storage, clock);
   const dailyRunner = createDailyRunner({ jobAdSources, agent, clock, storage, companies, profiles, contacts });
-  const drafting = createMessageDrafting({ messageWriter, clock, storage, profiles, contacts });
+  const drafting = createMessageDrafting({ messageWriter, mailSender, clock, storage, profiles, contacts });
   const tabs = createTabs({ storage, companies, profiles, contacts, clock });
   const adding = createJobAdAdding({ agent, companies, clock, storage });
 
@@ -115,6 +119,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     rewriteMessageDraft: drafting.rewrite,
     messageDraft: drafting.draftOf,
     markSent: drafting.markSent,
+    emailSendingAvailable: drafting.emailSendingAvailable,
+    sendEmail: drafting.sendEmail,
     sentMessages: drafting.sentMessages,
     pastedProfile: drafting.pastedProfile,
     savePastedProfile: drafting.savePastedProfile,

@@ -34,6 +34,17 @@ export interface MessageWriter {
   writeMessage(request: MessageDraftRequest): Promise<WrittenMessage>;
 }
 
+export type OutgoingEmail = {
+  to: string;
+  subject: string;
+  body: string;
+};
+
+export interface MailSender {
+  /** Sends a plain-text Email and resolves with its Message-ID. */
+  sendEmail(email: OutgoingEmail): Promise<string>;
+}
+
 export interface Clock {
   now(): Date;
 }
