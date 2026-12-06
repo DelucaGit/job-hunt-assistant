@@ -26,7 +26,8 @@
 @import "./sidebar/theme-control.css";
 @import "./sidebar/daily-run-card.css";
 @import "./sidebar/mobile-menu.css";
-@import "./orphan-ads/orphan-ads.css";
+@import "./orphan-ads/orphan-ad-list-pane.css";
+@import "./orphan-ads/orphan-ad-reader.css";
 @import "./settings/settings-page.css";
 @import "./settings/save-status.css";
 @import "./add-job-ad/add-job-ad-flow.css";
