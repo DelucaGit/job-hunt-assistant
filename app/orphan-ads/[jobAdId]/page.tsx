@@ -1,7 +1,8 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { BackToListLink } from "../../shared/back-to-list-link";
+import { MarkSeenOnOpen } from "../../shared/mark-seen-on-open";
+import { markOrphanAdSeen } from "../actions";
 import { orphanAdsPath } from "../orphan-ad-paths";
-import { MarkSeenOnOpen } from "../mark-seen-on-open";
 import { OrphanAdReader } from "../orphan-ad-reader";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ function OrphanAdContent({ jobAdId }: { jobAdId: string }) {
   return (
     <>
       <OrphanAdReader key={ad.id} ad={ad} />
-      {ad.isUnseen && <MarkSeenOnOpen key={`seen-${ad.id}`} jobAdId={ad.id} />}
+      {ad.isUnseen && <MarkSeenOnOpen key={`seen-${ad.id}`} markSeen={markOrphanAdSeen.bind(null, ad.id)} />}
     </>
   );
 }
