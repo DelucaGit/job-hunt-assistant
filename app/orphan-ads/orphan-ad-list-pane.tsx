@@ -4,10 +4,6 @@ import { ListRowLink } from "../shared/list-row-link";
 import { UnseenDot } from "../shared/unseen-dot";
 import { orphanAdPath, orphanAdsPath } from "./orphan-ad-paths";
 
-export function orphanAdRowId(jobAdId: number): string {
-  return `orphan-ad-${jobAdId}`;
-}
-
 function OrphanAdListRow({ ad }: { ad: OrphanAd }) {
   const publishedDate = ad.publishedAt.slice(0, 10);
 
@@ -34,7 +30,7 @@ export function OrphanAdListPane({ orphanAds }: { orphanAds: OrphanAd[] }) {
       <h1 className="tab-heading">Orphan Ads</h1>
       <KeyboardNavigableList tabPath={orphanAdsPath}>
         {orphanAds.map((ad) => (
-          <li key={ad.id} id={orphanAdRowId(ad.id)}>
+          <li key={ad.id}>
             <OrphanAdListRow ad={ad} />
           </li>
         ))}
