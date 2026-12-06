@@ -1,15 +1,15 @@
-.empty-contact-detail {
+.empty-detail {
   margin: 0;
   padding: var(--space-9) var(--space-6);
   color: var(--color-text-secondary);
   text-align: center;
 }
 
-.empty-contact-detail p {
+.empty-detail p {
   margin: 0;
 }
 
-.empty-contact-detail .keyboard-hint {
+.empty-detail .keyboard-hint {
   margin-top: var(--space-4);
   font-size: var(--font-size-sm);
 }

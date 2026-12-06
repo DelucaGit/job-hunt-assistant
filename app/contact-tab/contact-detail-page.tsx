@@ -1,5 +1,5 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
-import { BackToListLink } from "./back-to-list-link";
+import { BackToListLink } from "../shared/back-to-list-link";
 import { ContactDetail } from "./contact-detail";
 import { ContactElsewhere } from "./contact-elsewhere";
 import { contactTabPath, contactTabWithSlug } from "./contact-tabs";
