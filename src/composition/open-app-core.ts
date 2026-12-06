@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createJobHuntCore } from "@/core";
 import type { AboutMe, JobHuntCore, MailSender, ProfileSeed, TargetProfile } from "@/core";
+import { ClaudeAdSummarizer } from "@/adapters/claude/claude-ad-summarizer";
 import { ClaudeAgent } from "@/adapters/claude/claude-agent";
 import { GmailMailSender } from "@/adapters/gmail/gmail-mail-sender";
 import { ClaudeCareerPageSource } from "@/adapters/claude/claude-career-page-source";
@@ -51,6 +52,7 @@ export function openAppCore(): AppCore {
     jobAdSources: [new PlatsbankenJobAdSource(), new ClaudeCareerPageSource(), new ManualJobAdSource()],
     agent: new ClaudeAgent(),
     messageWriter: new ClaudeMessageWriter(),
+    adSummarizer: new ClaudeAdSummarizer(),
     mailSender: gmailMailSender(),
     clock: new SystemClock(),
     storage: createSqliteStorage(database),

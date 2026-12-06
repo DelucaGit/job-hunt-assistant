@@ -1,4 +1,6 @@
 import type { AboutMe } from "./about-me";
+import { createAdSummarizing } from "./ad-summarizing";
+import type { AdSummary } from "./ad-summary";
 import type { BlockedCompany, FoundCompany, TargetCompany } from "./company";
 import { createCompanyDirectory } from "./company-directory";
 import type { AdContact, ColdContact, Contact, TimedContact } from "./contact";
@@ -10,7 +12,7 @@ import { createJobAdAdding } from "./job-ad-adding";
 import type { AddedJobAdLanding, AddingReading } from "./job-ad-adding";
 import type { DraftGeneration, DraftRewrite, FinalMessage, MessageDraft, SentMessage } from "./message-draft";
 import { createMessageDrafting } from "./message-drafting";
-import type { Agent, Clock, JobAdSource, MailSender, MessageWriter, Storage } from "./ports";
+import type { AdSummarizer, Agent, Clock, JobAdSource, MailSender, MessageWriter, Storage } from "./ports";
 import { createProfiles } from "./profiles";
 import type { ProfileSeed } from "./profiles";
 import { createTabs } from "./tabs";
@@ -21,6 +23,7 @@ export type JobHuntCoreDependencies = {
   jobAdSources: JobAdSource[];
   agent: Agent;
   messageWriter: MessageWriter;
+  adSummarizer: AdSummarizer;
   /** Optional: without it, Email sending is unavailable and only "I've sent it" records a Sent Message. */
   mailSender?: MailSender;
   clock: Clock;
@@ -40,6 +43,10 @@ export type JobHuntCore = {
   orphanAd(jobAdId: number): OrphanAd | null;
   /** Marks the Orphan Ad as opened, so it is no longer Unseen. */
   markOrphanAdSeen(jobAdId: number): void;
+  /** The Job Ad's Ad Summary, or null when none was written for its current text yet. */
+  adSummary(jobAdId: number): AdSummary | null;
+  /** Writes the Job Ad's Ad Summary if it has none for its current text. Rejects when the ad has no stored text. */
+  summarizeAd(jobAdId: number): Promise<AdSummary>;
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
   followUp(): TimedContact[];
@@ -77,11 +84,21 @@ export type JobHuntCore = {
 };
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
-  const { jobAdSources, agent, messageWriter, mailSender, clock, storage, seed } = dependencies;
+  const { jobAdSources, agent, messageWriter, adSummarizer, mailSender, clock, storage, seed } = dependencies;
   const companies = createCompanyDirectory(storage);
   const profiles = createProfiles(storage, seed);
   const contacts = createContactTracking(storage, clock);
-  const dailyRunner = createDailyRunner({ jobAdSources, agent, clock, storage, companies, profiles, contacts });
+  const summarizing = createAdSummarizing({ adSummarizer, clock, storage });
+  const dailyRunner = createDailyRunner({
+    jobAdSources,
+    agent,
+    clock,
+    storage,
+    companies,
+    profiles,
+    contacts,
+    summarizing,
+  });
   const drafting = createMessageDrafting({ messageWriter, mailSender, clock, storage, profiles, contacts });
   const tabs = createTabs({ storage, companies, profiles, contacts, clock });
   const adding = createJobAdAdding({ agent, companies, clock, storage });
@@ -100,6 +117,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
       storage.markJobAdsSeen([jobAdId], clock.now().toISOString());
     },
 
+    adSummary: summarizing.summaryOf,
+    summarizeAd: summarizing.summarize,
     adContacts: tabs.adContacts,
     coldContacts: tabs.coldContacts,
     followUp: tabs.followUp,

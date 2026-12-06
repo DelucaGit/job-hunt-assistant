@@ -22,7 +22,7 @@ function OrphanAdContent({ jobAdId }: { jobAdId: string }) {
 
   return (
     <>
-      <OrphanAdReader key={ad.id} ad={ad} />
+      <OrphanAdReader key={ad.id} ad={ad} adSummary={sharedAppCore().adSummary(ad.id)} />
       {ad.isUnseen && <MarkSeenOnOpen key={`seen-${ad.id}`} markSeen={markOrphanAdSeen.bind(null, ad.id)} />}
     </>
   );

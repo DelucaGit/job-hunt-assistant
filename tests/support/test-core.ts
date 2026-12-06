@@ -3,6 +3,7 @@ import type { FoundJobAd, JobAdDraft, ProfileSeed, Storage } from "@/core";
 import { openDatabase } from "@/adapters/sqlite/database";
 import { createSqliteStorage } from "@/adapters/sqlite/sqlite-storage";
 import { ControllableClock } from "./controllable-clock";
+import { FakeAdSummarizer } from "./fake-ad-summarizer";
 import { FakeAgent } from "./fake-agent";
 import { FakeJobAdSource } from "./fake-job-ad-source";
 import { FakeMailSender } from "./fake-mail-sender";
@@ -29,6 +30,7 @@ export function createTestCore({ emailSending = true }: TestCoreOptions = {}) {
   const manualSource = new FakeJobAdSource("manual");
   const agent = new FakeAgent();
   const messageWriter = new FakeMessageWriter();
+  const adSummarizer = new FakeAdSummarizer();
   const mailSender = new FakeMailSender();
   const clock = new ControllableClock(new Date("2026-12-01T07:00:00"));
   const database = openDatabase(":memory:");
@@ -48,6 +50,7 @@ export function createTestCore({ emailSending = true }: TestCoreOptions = {}) {
       jobAdSources: [jobAdSource, careerPageSource, manualSource],
       agent,
       messageWriter,
+      adSummarizer,
       mailSender: emailSending ? mailSender : undefined,
       clock,
       storage: storageOnSameDatabase(),
@@ -62,6 +65,7 @@ export function createTestCore({ emailSending = true }: TestCoreOptions = {}) {
     manualSource,
     agent,
     messageWriter,
+    adSummarizer,
     mailSender,
     clock,
     /** From now on, storing a Sent Message fails, as when the database cannot be written. */

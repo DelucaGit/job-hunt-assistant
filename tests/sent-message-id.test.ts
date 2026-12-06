@@ -38,9 +38,11 @@ test("a Sent Message recorded through \"I've sent it\" has no Message-ID", async
 test("a database from before Message-IDs keeps its Sent Messages, without a Message-ID", () => {
   const database = new DatabaseSync(":memory:");
   migrate(database);
+  // Undo the Message-ID migration and the one migration that came after it (Ad Summaries).
   database.exec(`
+    DROP TABLE ad_summaries;
     ALTER TABLE sent_messages DROP COLUMN message_id;
-    PRAGMA user_version = ${userVersionOf(database) - 1};
+    PRAGMA user_version = ${userVersionOf(database) - 2};
     INSERT INTO contacts (id, identity_key, name, found_at) VALUES (1, 'anna', 'Anna Andersson', '2026-11-01T08:00:00.000Z');
     INSERT INTO sent_messages (contact_id, channel, language, subject, body, draft_body, sent_at)
     VALUES (1, 'Email', 'Swedish', 'Hej', 'Hej Anna', 'Hej Anna!', '2026-11-02T08:00:00.000Z');

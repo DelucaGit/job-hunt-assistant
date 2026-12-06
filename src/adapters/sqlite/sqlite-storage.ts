@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type {
   AboutMe,
   AdContact,
+  AdSummary,
   Channel,
   Company,
   CompanyOrigin,
@@ -397,6 +398,15 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
   `);
   const deletePastedProfileOf = database.prepare("DELETE FROM pasted_profiles WHERE contact_id = :contactId");
   const selectPastedProfile = database.prepare("SELECT text FROM pasted_profiles WHERE contact_id = :contactId");
+  const upsertAdSummary = database.prepare(`
+    INSERT INTO ad_summaries (job_ad_id, summary, summarized_text, summarized_at)
+    VALUES (:jobAdId, :summary, :summarizedText, :summarizedAt)
+    ON CONFLICT (job_ad_id) DO UPDATE SET summary = excluded.summary, summarized_text = excluded.summarized_text,
+      summarized_at = excluded.summarized_at
+  `);
+  const selectAdSummary = database.prepare(
+    "SELECT summary, summarized_text FROM ad_summaries WHERE job_ad_id = :jobAdId",
+  );
   const selectProfileDocument = database.prepare("SELECT content FROM profile_documents WHERE name = ?");
   const upsertProfileDocument = database.prepare(`
     INSERT INTO profile_documents (name, content) VALUES (:name, :content)
@@ -694,6 +704,15 @@ export function createSqliteStorage(database: DatabaseSync): Storage {
     findPastedProfile(contactId: number) {
       const row = selectPastedProfile.get({ contactId }) as { text: string } | undefined;
       return row ? row.text : null;
+    },
+
+    saveAdSummary(jobAdId: number, summary: AdSummary, summarizedText: string, summarizedAt: string) {
+      upsertAdSummary.run({ jobAdId, summary: JSON.stringify(summary), summarizedText, summarizedAt });
+    },
+
+    findAdSummary(jobAdId: number) {
+      const row = selectAdSummary.get({ jobAdId }) as { summary: string; summarized_text: string } | undefined;
+      return row ? { summary: JSON.parse(row.summary) as AdSummary, summarizedText: row.summarized_text } : null;
     },
 
     loadTargetProfile() {

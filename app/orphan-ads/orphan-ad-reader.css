@@ -76,9 +76,9 @@
 }
 
 .orphan-ad-text {
-  max-width: 72ch;
   color: var(--color-text-primary);
-  font-size: var(--font-size-base);
+  /* 1.5x the app's body size: ads are long and read in full, so they get a reading size, and fill the pane's width. */
+  font-size: calc(var(--font-size-base) * 1.5);
   line-height: var(--line-height-relaxed);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -87,4 +87,61 @@
 .orphan-ad-no-text {
   margin: 0;
   color: var(--color-text-secondary);
+}
+
+.ad-summary {
+  display: grid;
+  gap: var(--space-6);
+  color: var(--color-text-primary);
+  font-size: calc(var(--font-size-base) * 1.5);
+  line-height: var(--line-height-relaxed);
+}
+
+.ad-summary-group h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ad-summary-group ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.ad-summary-tags ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.ad-summary-tags li {
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--font-size-lg);
+}
+
+.ad-summary-empty,
+.ad-summary-status {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.ad-summary-status .action-button {
+  margin-left: var(--space-3);
+}
+
+.orphan-ad-full-text summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+
+.orphan-ad-full-text[open] summary {
+  margin-bottom: var(--space-4);
 }
