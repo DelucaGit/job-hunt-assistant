@@ -64,7 +64,7 @@ function OrphanAdText({ description }: { description: string | null }) {
   return <div className="orphan-ad-text">{description}</div>;
 }
 
-// The Job Ad's detail pane for an Orphan Ad: its facts, its stored text, and the ways out to the web.
+// The detail pane for an Orphan Ad: its facts, its stored text, and the ways out to the web.
 export function OrphanAdReader({ ad }: { ad: OrphanAd }) {
   const headingId = `orphan-ad-${ad.id}-title`;
 

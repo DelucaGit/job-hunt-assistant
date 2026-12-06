@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default function OrphanAdsPage() {
   const isListEmpty = sharedAppCore().orphanAds().length === 0;
 
-  return <EmptyDetail isListEmpty={isListEmpty} emptyMessage={orphanAdsEmptyMessage} itemName="Job Ad" />;
+  return <EmptyDetail isListEmpty={isListEmpty} emptyMessage={orphanAdsEmptyMessage} selectPrompt="Select an Orphan Ad" />;
 }

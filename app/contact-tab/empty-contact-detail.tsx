@@ -7,5 +7,5 @@ export function EmptyContactDetail({ slug }: { slug: ContactTabSlug }) {
   const tab = contactTabWithSlug(slug);
   const isTabEmpty = tab.contactsIn(sharedAppCore()).length === 0;
 
-  return <EmptyDetail isListEmpty={isTabEmpty} emptyMessage={tab.emptyMessage} itemName="Contact" />;
+  return <EmptyDetail isListEmpty={isTabEmpty} emptyMessage={tab.emptyMessage} selectPrompt="Select a Contact" />;
 }

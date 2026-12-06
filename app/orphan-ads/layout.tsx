@@ -10,7 +10,7 @@ export default function OrphanAdsLayout({ children }: { children: ReactNode }) {
     <ListDetailPanes
       listLabel="Orphan Ads"
       list={<OrphanAdListPane orphanAds={sharedAppCore().orphanAds()} />}
-      detailLabel="Job Ad detail"
+      detailLabel="Orphan Ad detail"
     >
       {children}
     </ListDetailPanes>

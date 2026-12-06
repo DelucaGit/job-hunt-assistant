@@ -4,17 +4,17 @@
 export function EmptyDetail({
   isListEmpty,
   emptyMessage,
-  itemName,
+  selectPrompt,
 }: {
   isListEmpty: boolean;
   emptyMessage: string;
-  itemName: string;
+  selectPrompt: string;
 }) {
   if (isListEmpty) return <p className="empty-detail">{emptyMessage}</p>;
 
   return (
     <div className="empty-detail">
-      <p>Select a {itemName}</p>
+      <p>{selectPrompt}</p>
       <p className="keyboard-hint">
         Use <kbd>↑</kbd> <kbd>↓</kbd> to move and <kbd>Enter</kbd> to open. <kbd>Esc</kbd> closes it.
       </p>
