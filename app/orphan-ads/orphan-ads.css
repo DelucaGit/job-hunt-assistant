@@ -1,8 +1,3 @@
-/* The row of a Job Ad just added by hand (see FocusOnArrival). */
-.list-row-link[data-arrived] {
-  background: var(--color-bg-selected);
-}
-
 .orphan-ad-marker {
   display: flex;
   align-items: center;
