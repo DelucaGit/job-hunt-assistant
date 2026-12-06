@@ -1,11 +1,12 @@
 import type { OrphanAd } from "@/core";
 import { KeyboardNavigableList } from "../shared/keyboard-navigable-list";
 import { ListRowLink } from "../shared/list-row-link";
+import { dateOfMoment } from "../shared/date-of-moment";
 import { UnseenDot } from "../shared/unseen-dot";
 import { orphanAdPath, orphanAdsPath } from "./orphan-ad-paths";
 
 function OrphanAdListRow({ ad }: { ad: OrphanAd }) {
-  const publishedDate = ad.publishedAt.slice(0, 10);
+  const publishedDate = dateOfMoment(ad.publishedAt);
 
   return (
     <ListRowLink href={orphanAdPath(ad.id)}>

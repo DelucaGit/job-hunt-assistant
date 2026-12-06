@@ -1,5 +1,6 @@
 import { contactSearchUrlOf } from "@/core";
 import type { OrphanAd } from "@/core";
+import { dateOfMoment } from "../shared/date-of-moment";
 
 function ExternalActionLink({ href, primary = false, children }: { href: string; primary?: boolean; children: string }) {
   const className = primary ? "action-button action-button-primary orphan-ad-action" : "action-button orphan-ad-action";
@@ -16,8 +17,8 @@ function experienceFactOf(requiresExperience: boolean | null): string | null {
 }
 
 function OrphanAdFacts({ ad }: { ad: OrphanAd }) {
-  const publishedDate = ad.publishedAt.slice(0, 10);
-  const closingDate = ad.closesAt?.slice(0, 10) ?? null;
+  const publishedDate = dateOfMoment(ad.publishedAt);
+  const closingDate = ad.closesAt === null ? null : dateOfMoment(ad.closesAt);
   const experienceFact = experienceFactOf(ad.requiresExperience);
 
   return (
