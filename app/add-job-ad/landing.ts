@@ -1,12 +1,11 @@
 import type { AddedJobAdLanding } from "@/core";
 import { contactDetailPath } from "../contact-tab/contact-tabs";
-import { tabPath, tabs } from "../tabs";
-
-export const addedJobAdParam = "jobAd";
+import { orphanAdPath } from "../orphan-ads/orphan-ad-paths";
+import { tabs } from "../tabs";
 
 export function landingPath(landing: AddedJobAdLanding): string {
   if (landing.tab === "Ad Contacts") return contactDetailPath(tabs["Ad Contacts"].slug, landing.contactId);
-  return `${tabPath("Orphan Ads")}?${addedJobAdParam}=${landing.jobAdId}`;
+  return orphanAdPath(landing.jobAdId);
 }
 
 export function landingLabel(landing: AddedJobAdLanding): string {

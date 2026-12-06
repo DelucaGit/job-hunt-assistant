@@ -229,7 +229,7 @@ function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: Con
 
 export function ContactDetail({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTabSlug }) {
   return (
-    <article className="item contact-detail" tabIndex={-1} aria-labelledby={`contact-${contact.id}-name`}>
+    <article className="item contact-detail opened-item" tabIndex={-1} aria-labelledby={`contact-${contact.id}-name`}>
       <EmailComposeProvider>
         <ContactDetailHeader contact={contact} tab={tab} />
         <div className="contact-detail-body">

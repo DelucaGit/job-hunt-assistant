@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Mail, Phone } from "lucide-react";
 import { LinkedInBadge } from "../shared/channel-icons";
 import { UnseenDot } from "../shared/unseen-dot";
-import { ContactListLink } from "./contact-list-link";
+import { ListRowLink } from "../shared/list-row-link";
 import { ContactStatusDot } from "./contact-status-dot";
 import { ContactStatusFilter } from "./contact-status-filter";
 import { StatusFilteredContactList } from "./status-filtered-contact-list";
@@ -53,7 +53,7 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
   const bestJobAdTitle = bestJobAdTitleOf(contact);
 
   return (
-    <ContactListLink href={contactDetailPath(tab.slug, contact.id)}>
+    <ListRowLink href={contactDetailPath(tab.slug, contact.id)}>
       <span className="contact-list-marker">
         {contact.isUnseen && <UnseenDot />}
         {tab.showsStatusDots && <ContactStatusDot status={contact.status} />}
@@ -69,13 +69,13 @@ function ContactListRow({ contact, tab }: { contact: ContactWithJobAds; tab: Con
       <span className="contact-list-trailing">
         {contact.daysSinceStatusChange !== undefined && timeSinceLabel(contact.daysSinceStatusChange)}
       </span>
-      </ContactListLink>
+    </ListRowLink>
   );
 }
 
 export function ContactListPane({ tab, contacts }: { tab: ContactTab; contacts: ContactWithJobAds[] }) {
   return (
-    <nav className="contact-list-pane" aria-label={`${tab.label} Contacts`}>
+    <>
       <h1 className="tab-heading">{tab.label}</h1>
       {tab.statusFilters.length > 0 && <ContactStatusFilter statusFilters={tab.statusFilters} />}
       <StatusFilteredContactList
@@ -87,6 +87,6 @@ export function ContactListPane({ tab, contacts }: { tab: ContactTab; contacts: 
           row: <ContactListRow contact={contact} tab={tab} />,
         }))}
       />
-    </nav>
+    </>
   );
 }

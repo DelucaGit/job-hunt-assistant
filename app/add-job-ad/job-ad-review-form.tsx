@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { JobAdDraft } from "@/core";
+import { dateOfMoment } from "../shared/date-of-moment";
 import { saveAddedJobAd } from "./actions";
 import type { RequiredJobAdField, SaveJobAdState } from "./actions";
 import { submitWithoutReset } from "./submit-without-reset";
@@ -15,7 +16,7 @@ const initialState: SaveJobAdState = { status: "idle" };
 const emptyContactPerson: ContactPerson = { name: "", title: null, email: null, phone: null };
 
 function dateInputValue(moment: string | null): string {
-  return moment === null ? "" : moment.slice(0, 10);
+  return moment === null ? "" : dateOfMoment(moment);
 }
 
 function rowsOf(persons: ContactPerson[]): ContactPersonRow[] {

@@ -5,8 +5,8 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { useCurrentQuery } from "./use-current-query";
 
-const rowLinkSelector = "a.contact-list-link";
-const openContactSelector = ".contact-detail-pane .contact-detail";
+const rowLinkSelector = "a.list-row-link";
+const openItemSelector = ".detail-pane .opened-item";
 
 function isTypingIn(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -39,11 +39,14 @@ function nextRowIndex(current: number, step: number, count: number): number {
   return Math.min(Math.max(current + step, 0), count - 1);
 }
 
-function focusOpenContact() {
-  document.querySelector<HTMLElement>(openContactSelector)?.focus({ preventScroll: true });
+function focusOpenItem() {
+  document.querySelector<HTMLElement>(openItemSelector)?.focus({ preventScroll: true });
 }
 
-export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: string; children: ReactNode }) {
+// The list in a ListDetailPanes list pane. Its rows are ListRowLinks inside <li>s. Arrow keys or j/k move
+// between rows, Escape closes the open item and returns focus to its row, and opening an item focuses the
+// element with the "opened-item" class (and tabIndex -1) in the detail pane.
+export function KeyboardNavigableList({ tabPath, children }: { tabPath: string; children: ReactNode }) {
   const listRef = useRef<HTMLUListElement>(null);
   const pathname = usePathname();
   const router = useRouter();
@@ -62,7 +65,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
         ?.focus();
       return;
     }
-    focusOpenContact();
+    focusOpenItem();
   }, [pathname, tabPath]);
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
       rows[next]?.focus();
     }
 
-    function closeOpenContact(event: KeyboardEvent) {
+    function closeOpenItem(event: KeyboardEvent) {
       if (pathname === tabPath) return;
       event.preventDefault();
       rowToFocusOnClose.current = pathname;
@@ -94,7 +97,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
         moveHighlight(event, step);
         return;
       }
-      if (event.key === "Escape") closeOpenContact(event);
+      if (event.key === "Escape") closeOpenItem(event);
     }
 
     document.addEventListener("keydown", handleKeyDown);
@@ -102,7 +105,7 @@ export function KeyboardNavigableContactList({ tabPath, children }: { tabPath: s
   }, [pathname, query, router, tabPath]);
 
   return (
-    <ul ref={listRef} className="contact-list">
+    <ul ref={listRef} className="navigable-list">
       {children}
     </ul>
   );

@@ -1,9 +1,10 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
-import { BackToListLink } from "./back-to-list-link";
+import { markContactSeen } from "../actions";
+import { BackToListLink } from "../shared/back-to-list-link";
+import { MarkSeenOnOpen } from "../shared/mark-seen-on-open";
 import { ContactDetail } from "./contact-detail";
 import { ContactElsewhere } from "./contact-elsewhere";
 import { contactTabPath, contactTabWithSlug } from "./contact-tabs";
-import { MarkSeenOnVisit } from "./mark-seen-on-visit";
 import type { ContactTabSlug } from "./contact-tabs";
 
 function BackToList({ slug }: { slug: ContactTabSlug }) {
@@ -23,7 +24,9 @@ function ContactDetailContent({ slug, contactId }: { slug: ContactTabSlug; conta
   return (
     <>
       <ContactDetail key={contact.id} contact={contact} tab={slug} />
-      {contact.isUnseen && <MarkSeenOnVisit key={`seen-${contact.id}`} contactId={contact.id} />}
+      {contact.isUnseen && (
+        <MarkSeenOnOpen key={`seen-${contact.id}`} markSeen={markContactSeen.bind(null, contact.id)} />
+      )}
     </>
   );
 }

@@ -1,4 +1,4 @@
-.contact-list-link {
+.list-row-link {
   display: grid;
   grid-template-columns: var(--space-4) minmax(0, 1fr) auto;
   align-items: center;
@@ -9,11 +9,11 @@
   text-decoration: none;
 }
 
-.contact-list-link:hover {
+.list-row-link:hover {
   background: var(--color-bg-hover);
 }
 
-.contact-list-link:focus-visible {
+.list-row-link:focus-visible {
   outline: none;
   background: var(--color-bg-hover);
   box-shadow:
@@ -21,10 +21,10 @@
     var(--shadow-focus);
 }
 
-.contact-list-link[aria-current="page"]:focus-visible {
+.list-row-link[aria-current="page"]:focus-visible {
   background: var(--color-bg-selected);
 }
 
-.contact-list-link[aria-current="page"] {
+.list-row-link[aria-current="page"] {
   background: var(--color-bg-selected);
 }

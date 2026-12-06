@@ -24,6 +24,7 @@ export type Tabs = {
   tabCounts(): TabCounts;
   contactTabOf(contactId: number): ContactTabName | null;
   orphanAds(): OrphanAd[];
+  orphanAd(jobAdId: number): OrphanAd | null;
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
   followUp(): TimedContact[];
@@ -123,6 +124,11 @@ export function createTabs(dependencies: TabsDependencies): Tabs {
     },
 
     orphanAds,
+
+    orphanAd(jobAdId) {
+      return orphanAds().find((ad) => ad.id === jobAdId) ?? null;
+    },
+
     adContacts: afterEnteringDueFollowUps(adContacts),
     coldContacts: afterEnteringDueFollowUps(coldContacts),
     followUp: afterEnteringDueFollowUps(followUp),

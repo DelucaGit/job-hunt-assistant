@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import type { ContactStatus } from "@/core";
 import { chosenStatusFilter, statusFilterParam } from "./contact-tabs";
-import { KeyboardNavigableContactList } from "./keyboard-navigable-contact-list";
+import { KeyboardNavigableList } from "../shared/keyboard-navigable-list";
 
 export type StatusRow = { contactId: number; status: ContactStatus; row: ReactNode };
 
@@ -23,11 +23,11 @@ export function StatusFilteredContactList({
 
   return (
     <>
-      <KeyboardNavigableContactList tabPath={tabPath}>
+      <KeyboardNavigableList tabPath={tabPath}>
         {shownRows.map(({ contactId, row }) => (
           <li key={contactId}>{row}</li>
         ))}
-      </KeyboardNavigableContactList>
+      </KeyboardNavigableList>
       {isFilteredEmpty && <p className="contact-list-empty">No {chosenStatus} Contacts.</p>}
     </>
   );

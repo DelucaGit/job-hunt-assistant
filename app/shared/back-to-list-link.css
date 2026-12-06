@@ -1,4 +1,4 @@
-.contact-back-link {
+.back-to-list-link {
   display: none;
   align-items: center;
   gap: var(--space-2);
@@ -10,14 +10,14 @@
   text-decoration: none;
 }
 
-.contact-back-link:focus-visible {
+.back-to-list-link:focus-visible {
   outline: none;
   border-radius: var(--border-radius-sm);
   box-shadow: var(--shadow-focus);
 }
 
 @media (max-width: 767px) {
-  .contact-back-link {
+  .back-to-list-link {
     display: inline-flex;
   }
 }

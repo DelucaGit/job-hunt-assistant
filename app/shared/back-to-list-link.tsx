@@ -8,7 +8,7 @@ export function BackToListLink({ href, tabLabel }: { href: string; tabLabel: str
   const query = useCurrentQuery();
 
   return (
-    <Link href={`${href}${query}`} className="contact-back-link">
+    <Link href={`${href}${query}`} className="back-to-list-link">
       <ChevronLeft size={16} aria-hidden="true" />
       Back to {tabLabel}
     </Link>

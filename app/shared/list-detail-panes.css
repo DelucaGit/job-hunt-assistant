@@ -1,0 +1,36 @@
+.list-detail {
+  display: grid;
+  grid-template-columns: var(--width-list-pane) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+
+.list-pane {
+  position: sticky;
+  top: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-height: calc(100vh - 2 * var(--space-7));
+  min-width: 0;
+}
+
+.detail-pane {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .list-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list-pane {
+    position: static;
+    max-height: none;
+  }
+
+  .list-detail[data-shown-pane="detail"] .list-pane,
+  .list-detail[data-shown-pane="list"] .detail-pane {
+    display: none;
+  }
+}

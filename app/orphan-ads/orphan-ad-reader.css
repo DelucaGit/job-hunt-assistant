@@ -1,0 +1,90 @@
+.orphan-ad-reader:focus {
+  outline: none;
+}
+
+.orphan-ad-reader:focus-visible {
+  box-shadow: var(--shadow-focus);
+}
+
+.orphan-ad-reader-header {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.orphan-ad-reader-heading {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.orphan-ad-reader-heading h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.orphan-ad-employer {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.orphan-ad-reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.orphan-ad-action {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.orphan-ad-action:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.orphan-ad-reader-body {
+  flex-basis: 100%;
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.orphan-ad-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.orphan-ad-facts dt {
+  color: var(--color-text-secondary);
+}
+
+.orphan-ad-facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+}
+
+.orphan-ad-text {
+  max-width: 72ch;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.orphan-ad-no-text {
+  margin: 0;
+  color: var(--color-text-secondary);
+}

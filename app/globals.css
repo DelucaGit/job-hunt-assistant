@@ -14,6 +14,11 @@
 @import "./shared/item-list.css";
 @import "./shared/action-button.css";
 @import "./shared/form.css";
+@import "./shared/list-detail-panes.css";
+@import "./shared/keyboard-navigable-list.css";
+@import "./shared/list-row-link.css";
+@import "./shared/back-to-list-link.css";
+@import "./shared/empty-detail.css";
 
 /* One file next to each component */
 @import "./sidebar/sidebar.css";
@@ -21,23 +26,18 @@
 @import "./sidebar/theme-control.css";
 @import "./sidebar/daily-run-card.css";
 @import "./sidebar/mobile-menu.css";
-@import "./orphan-ads/orphan-ads.css";
+@import "./orphan-ads/orphan-ad-list-pane.css";
+@import "./orphan-ads/orphan-ad-reader.css";
 @import "./settings/settings-page.css";
 @import "./settings/save-status.css";
 @import "./add-job-ad/add-job-ad-flow.css";
 @import "./add-job-ad/job-ad-review-form.css";
 @import "./target-companies/target-companies.css";
 @import "./target-companies/company-filter.css";
-@import "./contact-tab/contact-tab-panes.css";
 @import "./contact-tab/contact-list-pane.css";
 @import "./contact-tab/contact-status-filter.css";
 @import "./contact-tab/status-filtered-contact-list.css";
-@import "./contact-tab/keyboard-navigable-contact-list.css";
-@import "./contact-tab/contact-list-link.css";
 @import "./contact-tab/contact-status-dot.css";
-@import "./contact-tab/contact-tab-layout.css";
-@import "./contact-tab/back-to-list-link.css";
-@import "./contact-tab/empty-contact-detail.css";
 @import "./contact-tab/contact-detail.css";
 @import "./contact-tab/contact-actions.css";
 @import "./contact-tab/contact-overflow-menu.css";
