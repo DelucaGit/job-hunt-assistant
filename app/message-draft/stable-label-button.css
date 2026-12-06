@@ -1,0 +1,11 @@
+.stable-label-button {
+  display: inline-grid;
+}
+
+.stable-label-button > span {
+  grid-area: 1 / 1;
+}
+
+.stable-label-reserved {
+  visibility: hidden;
+}

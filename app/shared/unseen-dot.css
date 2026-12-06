@@ -1,0 +1,7 @@
+.unseen-dot {
+  display: block;
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--border-radius-full);
+  background: var(--color-accent-unseen);
+}

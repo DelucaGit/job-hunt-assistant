@@ -1,16 +1,16 @@
 import type { AboutMe } from "./about-me";
 import type { BlockedCompany, FoundCompany, TargetCompany } from "./company";
 import { createCompanyDirectory } from "./company-directory";
-import type { AdContact, ColdContact, TimedContact } from "./contact";
+import type { AdContact, ColdContact, Contact, TimedContact } from "./contact";
 import { createContactTracking } from "./contact-tracking";
 import type { DailyRunResult, DailyRunStatus, ScheduledDailyRunOutcome } from "./daily-run";
 import { createDailyRunner } from "./daily-runner";
 import type { JobAdDraft, OrphanAd } from "./job-ad";
 import { createJobAdAdding } from "./job-ad-adding";
 import type { AddedJobAdLanding, AddingReading } from "./job-ad-adding";
-import type { DraftRewrite, FinalMessage, MessageDraft, SentMessage } from "./message-draft";
+import type { DraftGeneration, DraftRewrite, FinalMessage, MessageDraft, SentMessage } from "./message-draft";
 import { createMessageDrafting } from "./message-drafting";
-import type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
+import type { Agent, Clock, JobAdSource, MailSender, MessageWriter, Storage } from "./ports";
 import { createProfiles } from "./profiles";
 import type { ProfileSeed } from "./profiles";
 import { createTabs } from "./tabs";
@@ -21,6 +21,8 @@ export type JobHuntCoreDependencies = {
   jobAdSources: JobAdSource[];
   agent: Agent;
   messageWriter: MessageWriter;
+  /** Optional: without it, Email sending is unavailable and only "I've sent it" records a Sent Message. */
+  mailSender?: MailSender;
   clock: Clock;
   storage: Storage;
   seed: ProfileSeed;
@@ -46,10 +48,13 @@ export type JobHuntCore = {
   saveEmail(contactId: number, email: string): void;
   dismiss(contactId: number): void;
   erase(contactId: number): void;
-  generateMessageDraft(contactId: number): Promise<MessageDraft>;
+  generateMessageDraft(contactId: number, generation?: DraftGeneration): Promise<MessageDraft>;
   rewriteMessageDraft(contactId: number, rewrite: DraftRewrite): Promise<MessageDraft>;
   messageDraft(contactId: number): MessageDraft | null;
   markSent(contactId: number, finalMessage: FinalMessage): void;
+  /** The address an Email to the Contact would go to, or null when the Contact cannot be emailed from the app now. */
+  emailRecipientOf(contact: Contact): string | null;
+  sendEmail(contactId: number, finalMessage: FinalMessage): Promise<void>;
   sentMessages(contactId: number): SentMessage[];
   pastedProfile(contactId: number): string | null;
   savePastedProfile(contactId: number, text: string): void;
@@ -69,12 +74,12 @@ export type JobHuntCore = {
 };
 
 export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHuntCore {
-  const { jobAdSources, agent, messageWriter, clock, storage, seed } = dependencies;
+  const { jobAdSources, agent, messageWriter, mailSender, clock, storage, seed } = dependencies;
   const companies = createCompanyDirectory(storage);
   const profiles = createProfiles(storage, seed);
   const contacts = createContactTracking(storage, clock);
   const dailyRunner = createDailyRunner({ jobAdSources, agent, clock, storage, companies, profiles, contacts });
-  const drafting = createMessageDrafting({ messageWriter, clock, storage, profiles, contacts });
+  const drafting = createMessageDrafting({ messageWriter, mailSender, clock, storage, profiles, contacts });
   const tabs = createTabs({ storage, companies, profiles, contacts, clock });
   const adding = createJobAdAdding({ agent, companies, clock, storage });
 
@@ -115,6 +120,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     rewriteMessageDraft: drafting.rewrite,
     messageDraft: drafting.draftOf,
     markSent: drafting.markSent,
+    emailRecipientOf: drafting.emailRecipientOf,
+    sendEmail: drafting.sendEmail,
     sentMessages: drafting.sentMessages,
     pastedProfile: drafting.pastedProfile,
     savePastedProfile: drafting.savePastedProfile,

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Mail, Phone } from "lucide-react";
-import { LinkedInBadge } from "../channel-icons";
-import { UnseenDot } from "../unseen-dot";
+import { LinkedInBadge } from "../shared/channel-icons";
+import { UnseenDot } from "../shared/unseen-dot";
 import { ContactListLink } from "./contact-list-link";
 import { ContactStatusDot } from "./contact-status-dot";
 import { ContactStatusFilter } from "./contact-status-filter";

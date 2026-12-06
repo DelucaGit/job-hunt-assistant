@@ -34,6 +34,20 @@ export interface MessageWriter {
   writeMessage(request: MessageDraftRequest): Promise<WrittenMessage>;
 }
 
+export type OutgoingEmail = {
+  to: string;
+  subject: string;
+  body: string;
+};
+
+export interface MailSender {
+  /**
+   * Sends a plain-text Email and resolves with its Message-ID. Rejects with the errors in
+   * sending-account.ts, never with the mail transport's own error.
+   */
+  sendEmail(email: OutgoingEmail): Promise<string>;
+}
+
 export interface Clock {
   now(): Date;
 }

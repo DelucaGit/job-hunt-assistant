@@ -1,0 +1,9 @@
+.save-status {
+  margin: 0;
+  color: var(--color-status-success);
+  font-size: var(--font-size-sm);
+}
+
+.save-status-failed {
+  color: var(--color-status-error);
+}

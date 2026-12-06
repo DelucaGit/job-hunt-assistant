@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { connectionNoteMaximumLength, hasSubject } from "@/core";
 import type { Channel } from "@/core";
 import { DraftRewriteControls } from "./draft-rewrite-controls";
-import { generateMessageDraft, markMessageSent, rewriteMessageDraft } from "./message-actions";
+import { useEmailComposeTarget } from "./email-compose";
+import { generateMessageDraft, markMessageSent, rewriteMessageDraft, sendEmail } from "./message-actions";
 import type { DraftRewriteChoice, EditableDraft, GenerateDraftResult, ShownDraft } from "./message-actions";
-import type { ContactTabSlug } from "./contact-tab/contact-tabs";
+import type { ContactTabSlug } from "../contact-tab/contact-tabs";
 import { PastedProfileBox } from "./pasted-profile-box";
 import { StableLabelButton } from "./stable-label-button";
 
@@ -96,12 +97,21 @@ function sentMessageOf(draft: ShownDraft): EditableDraft {
   return { subject: hasSubject(draft.channel) ? draft.subject : "", body: draft.body };
 }
 
+function confirmSend(recipient: string, subject: string): boolean {
+  return window.confirm(`Send this Email to ${recipient}?\n\nSubject: ${subject || "(no subject)"}`);
+}
+
+function EmailRecipient({ recipient }: { recipient: string }) {
+  return <p className="meta">To: {recipient}</p>;
+}
+
 export function MessageDraftPanel({
   tab,
   contactId,
   channel,
   initialDraft,
   initialPastedProfile,
+  emailRecipient,
   contextSections,
 }: {
   tab: ContactTabSlug;
@@ -109,12 +119,22 @@ export function MessageDraftPanel({
   channel: Channel;
   initialDraft: ShownDraft | null;
   initialPastedProfile: string | null;
+  /** Where an Email to this Contact goes, when the app can send one (JobHuntCore.emailRecipientOf), otherwise null. */
+  emailRecipient: string | null;
   contextSections: ReactNode;
 }) {
   const [draft, setDraft] = useState<ShownDraft | null>(initialDraft);
+  // The Channel Generate writes in: the drafting rule's, until the Contact action chooses Email.
+  const [generateChannel, setGenerateChannel] = useState<Channel>(channel);
   const [failure, setFailure] = useState<string | null>(null);
   const [isGenerating, startGenerating] = useTransition();
   const [isSaving, startSaving] = useTransition();
+  const [isSending, startSending] = useTransition();
+  // Set once an Email went out but its Sent Message was not saved: it must not be sent a second time.
+  const [emailWentOut, setEmailWentOut] = useState(false);
+  const isBusy = isGenerating || isSaving || isSending;
+  // Null whenever the Send button must not show: not an Email draft, not emailable, or already sent.
+  const recipientIfSendable = draft?.channel === "Email" && !emailWentOut ? emailRecipient : null;
 
   function writeDraft(write: () => Promise<GenerateDraftResult>) {
     setFailure(null);
@@ -126,12 +146,21 @@ export function MessageDraftPanel({
   }
 
   function generate() {
-    writeDraft(() => generateMessageDraft(contactId));
+    writeDraft(() => generateMessageDraft(contactId, generateChannel === channel ? {} : { channel: generateChannel }));
   }
 
   function rewrite(currentDraft: ShownDraft, choice: DraftRewriteChoice) {
     writeDraft(() => rewriteMessageDraft(contactId, currentDraft, choice));
   }
+
+  const panelRef = useRef<HTMLElement>(null);
+  useEmailComposeTarget({
+    panel: panelRef,
+    draft,
+    isBusy,
+    rewriteAsEmail: (draft) => rewrite(draft, { channel: "Email" }),
+    chooseEmailForGenerate: () => setGenerateChannel("Email"),
+  });
 
   function markSent(finalMessage: EditableDraft) {
     setFailure(null);
@@ -141,28 +170,48 @@ export function MessageDraftPanel({
     });
   }
 
+  function send(recipient: string, finalMessage: EditableDraft) {
+    if (!confirmSend(recipient, finalMessage.subject)) return;
+    setFailure(null);
+    startSending(async () => {
+      const result = await sendEmail(tab, contactId, finalMessage);
+      if (result.status === "sent-not-saved") setEmailWentOut(true);
+      setFailure(result.message);
+    });
+  }
+
   return (
     <>
-      <section className="message-draft" aria-label="Message">
+      <section ref={panelRef} className="message-draft" aria-label="Message">
         <div className="message-toolbar">
           <StableLabelButton
-            label={draft ? "Generate again" : `Generate ${channel}`}
+            label={draft ? "Generate again" : `Generate ${generateChannel}`}
             busyLabel="Writing…"
             busy={isGenerating}
             onClick={generate}
-            disabled={isGenerating || isSaving}
+            disabled={isBusy}
           />
           {draft && (
             <div className="message-send-actions">
               <CopyButtons draft={draft} />
               <StableLabelButton
-                className="action-button action-button-primary"
+                className={recipientIfSendable ? "action-button" : "action-button action-button-primary"}
                 label="I've sent it"
                 busyLabel="Saving…"
                 busy={isSaving}
                 onClick={() => markSent(sentMessageOf(draft))}
-                disabled={isSaving || isGenerating}
+                disabled={isBusy}
               />
+              {recipientIfSendable && (
+                <StableLabelButton
+                  className="action-button action-button-primary"
+                  label="Send"
+                  busyLabel="Sending…"
+                  busy={isSending}
+                  onClick={() => send(recipientIfSendable, sentMessageOf(draft))}
+                  disabled={isBusy}
+                />
+              )}
             </div>
           )}
         </div>
@@ -171,15 +220,16 @@ export function MessageDraftPanel({
             {failure}
           </p>
         )}
+        {recipientIfSendable && <EmailRecipient recipient={recipientIfSendable} />}
         {draft ? (
-          <DraftEditor draft={draft} isWriting={isGenerating} onChange={setDraft} />
+          <DraftEditor draft={draft} isWriting={isGenerating || isSending} onChange={setDraft} />
         ) : (
-          <EmptyDraft channel={channel} isWriting={isGenerating} />
+          <EmptyDraft channel={generateChannel} isWriting={isGenerating} />
         )}
         {draft && (
           <DraftRewriteControls
             draft={draft}
-            disabled={isGenerating || isSaving}
+            disabled={isBusy}
             onRewrite={(choice) => rewrite(draft, choice)}
           />
         )}
@@ -188,7 +238,7 @@ export function MessageDraftPanel({
       <PastedProfileBox
         contactId={contactId}
         initialText={initialPastedProfile}
-        disabled={isGenerating || isSaving}
+        disabled={isBusy}
         onSaved={generate}
       />
     </>

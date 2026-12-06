@@ -1,0 +1,8 @@
+.contact-actions {
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.contact-actions form {
+  margin: 0;
+}

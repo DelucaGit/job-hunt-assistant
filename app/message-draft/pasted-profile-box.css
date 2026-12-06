@@ -1,0 +1,22 @@
+.pasted-profile textarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.pasted-profile {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.pasted-profile summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-base);
+}

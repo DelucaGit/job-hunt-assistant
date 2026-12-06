@@ -53,6 +53,7 @@ export type {
 export { channels, connectionNoteMaximumLength, draftChannelFor, hasSubject, messageLanguages } from "./message-draft";
 export type {
   Channel,
+  DraftGeneration,
   DraftRewrite,
   DraftRewriteRequest,
   EarlierMessage,
@@ -64,7 +65,16 @@ export type {
   WrittenMessage,
 } from "./message-draft";
 export type { VoiceExample } from "./voice";
-export type { Agent, Clock, JobAdSource, MessageWriter, Storage } from "./ports";
+export type { Agent, Clock, JobAdSource, MailSender, MessageWriter, OutgoingEmail, Storage } from "./ports";
+export {
+  EmailNotSentError,
+  EmailRejectedError,
+  EmailSentButNotRecordedError,
+  MailServerUnreachableError,
+  SendingAccountNotSetUpError,
+  SendingAccountRejectedError,
+} from "./sending-account";
+export type { SendFailureCodes } from "./sending-account";
 export {
   employerTypes,
   InvalidTargetProfileError,

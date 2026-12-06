@@ -55,12 +55,16 @@ _Avoid_: Blacklist, excluded company
 ### Outreach
 
 **Message Draft**:
-A personal message written for one Contact that the user copies, edits and sends themself.
+A personal message written for one Contact that the user edits and then sends themself, by copying it elsewhere or, for an Email, from inside the app through the Sending Account.
 _Avoid_: Template, AI message
 
 **Sent Message**:
-The final text of a Message Draft, including the user's edits, at the moment the user marks it as sent; recent ones teach future drafts the user's voice.
+The final text of a Message Draft, including the user's edits, at the moment the user marks it as sent or the app sends it as an Email; recent ones teach future drafts the user's voice. One the app sent keeps the Email's Message-ID, for matching replies later.
 _Avoid_: Outbox, history
+
+**Sending Account**:
+The user's own Gmail address that the app sends Emails from, logged in with a Gmail app password set in the local environment. Without it, the app only offers copying and "I've sent it". It never sends on LinkedIn.
+_Avoid_: Mailbox, SMTP account
 
 **Channel**:
 The way a Message Draft reaches a Contact: Email, Connection Note or LinkedIn Message.

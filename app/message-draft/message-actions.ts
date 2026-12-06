@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sharedAppCore } from "@/composition/shared-app-core";
-import type { Channel, MessageDraft, MessageLanguage } from "@/core";
-import { knownContactTabPath } from "./contact-tab/contact-tabs";
-import type { ContactTabSlug } from "./contact-tab/contact-tabs";
-import type { FailedResult } from "./failed-result";
+import { EmailSentButNotRecordedError } from "@/core";
+import type { Channel, DraftGeneration, MessageDraft, MessageLanguage } from "@/core";
+import { knownContactTabPath } from "../contact-tab/contact-tabs";
+import type { ContactTabSlug } from "../contact-tab/contact-tabs";
+import type { FailedResult } from "../shared/failed-result";
+import { sendFailureLogLine, sendFailureMessage } from "./send-failure";
 
 export type EditableDraft = {
   subject: string;
@@ -25,6 +27,9 @@ export type DraftRewriteChoice = {
 };
 
 export type GenerateDraftResult = { status: "ready"; draft: ShownDraft } | FailedResult;
+
+/** "sent-not-saved": the Email went out, so it must not be offered for sending again. */
+export type SendEmailResult = FailedResult | { status: "sent-not-saved"; message: string };
 
 export type SavePastedProfileResult = { status: "saved" } | FailedResult;
 
@@ -45,8 +50,11 @@ async function readyDraftOrFailure(writeDraft: () => Promise<MessageDraft>): Pro
   }
 }
 
-export async function generateMessageDraft(contactId: number): Promise<GenerateDraftResult> {
-  return readyDraftOrFailure(() => sharedAppCore().generateMessageDraft(contactId));
+export async function generateMessageDraft(
+  contactId: number,
+  generation: DraftGeneration = {},
+): Promise<GenerateDraftResult> {
+  return readyDraftOrFailure(() => sharedAppCore().generateMessageDraft(contactId, generation));
 }
 
 export async function rewriteMessageDraft(
@@ -83,6 +91,27 @@ export async function markMessageSent(
   } catch (error) {
     console.error("Saving the Sent Message failed", error);
     return { status: "failed", message: markSentFailedMessage };
+  }
+  revalidatePath("/", "layout");
+  redirect(tabPath);
+}
+
+export async function sendEmail(
+  tab: ContactTabSlug,
+  contactId: number,
+  finalMessage: EditableDraft,
+): Promise<SendEmailResult> {
+  const tabPath = knownContactTabPath(tab);
+  try {
+    await sharedAppCore().sendEmail(contactId, { subject: finalMessage.subject, body: finalMessage.body });
+  } catch (error) {
+    console.error(sendFailureLogLine(error));
+    if (error instanceof EmailSentButNotRecordedError) {
+      // The cause is a storage failure, which carries no credentials.
+      console.error("Saving the sent Email failed", error.cause);
+      return { status: "sent-not-saved", message: sendFailureMessage(error) };
+    }
+    return { status: "failed", message: sendFailureMessage(error) };
   }
   revalidatePath("/", "layout");
   redirect(tabPath);

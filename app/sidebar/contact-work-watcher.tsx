@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { contactWorkStillRunning } from "./add-job-ad/actions";
+import { contactWorkStillRunning } from "../add-job-ad/actions";
 
 const pollIntervalMilliseconds = 3000;
 

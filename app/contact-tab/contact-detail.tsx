@@ -2,11 +2,13 @@ import { Mail, Phone } from "lucide-react";
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { draftChannelFor, statusChangesFor } from "@/core";
 import type { Contact, ContactResearchFact, FollowUpReason, JobAd, SentMessage } from "@/core";
-import { LinkedInBadge } from "../channel-icons";
-import { ContactActions } from "../contact-actions";
-import { ContactOverflowMenu } from "../contact-overflow-menu";
-import { EmailAddressForm } from "../email-address-form";
-import { MessageDraftPanel } from "../message-draft-panel";
+import { LinkedInBadge } from "../shared/channel-icons";
+import { EmailComposeProvider } from "../message-draft/email-compose";
+import { ContactActions } from "./contact-actions";
+import { ContactByEmailButton } from "./contact-by-email-button";
+import { ContactOverflowMenu } from "./contact-overflow-menu";
+import { EmailAddressForm } from "./email-address-form";
+import { MessageDraftPanel } from "../message-draft/message-draft-panel";
 import type { ContactTabSlug, ContactWithJobAds } from "./contact-tabs";
 
 function LinkedJobAd({ ad }: { ad: JobAd }) {
@@ -91,6 +93,7 @@ function ContactIconLinks({ contact }: { contact: Contact }) {
 }
 
 function ContactDetailHeader({ contact, tab }: { contact: Contact; tab: ContactTabSlug }) {
+  const canContactByEmail = sharedAppCore().emailRecipientOf(contact) !== null;
   return (
     <header className="contact-detail-header">
       <div className="contact-detail-heading">
@@ -101,6 +104,7 @@ function ContactDetailHeader({ contact, tab }: { contact: Contact; tab: ContactT
         <ContactIconLinks contact={contact} />
       </div>
       <div className="contact-detail-header-actions">
+        {canContactByEmail && <ContactByEmailButton name={contact.name} />}
         <ContactActions tab={tab} contactId={contact.id} statusChanges={statusChangesFor(contact)} />
         <ContactOverflowMenu tab={tab} contactId={contact.id} name={contact.name} />
       </div>
@@ -217,6 +221,7 @@ function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: Con
       channel={channel}
       initialDraft={initialDraft}
       initialPastedProfile={core.pastedProfile(contact.id)}
+      emailRecipient={core.emailRecipientOf(contact)}
       contextSections={contextSections}
     />
   );
@@ -225,11 +230,13 @@ function ContactMessage({ contact, tab }: { contact: ContactWithJobAds; tab: Con
 export function ContactDetail({ contact, tab }: { contact: ContactWithJobAds; tab: ContactTabSlug }) {
   return (
     <article className="item contact-detail" tabIndex={-1} aria-labelledby={`contact-${contact.id}-name`}>
-      <ContactDetailHeader contact={contact} tab={tab} />
-      <div className="contact-detail-body">
-        {contact.status === "Follow Up" && <FollowUpSuggestion reason={contact.followUpReason} />}
-        <ContactMessage contact={contact} tab={tab} />
-      </div>
+      <EmailComposeProvider>
+        <ContactDetailHeader contact={contact} tab={tab} />
+        <div className="contact-detail-body">
+          {contact.status === "Follow Up" && <FollowUpSuggestion reason={contact.followUpReason} />}
+          <ContactMessage contact={contact} tab={tab} />
+        </div>
+      </EmailComposeProvider>
     </article>
   );
 }

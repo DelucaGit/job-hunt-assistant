@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createJobHuntCore } from "@/core";
-import type { AboutMe, JobHuntCore, ProfileSeed, TargetProfile } from "@/core";
+import type { AboutMe, JobHuntCore, MailSender, ProfileSeed, TargetProfile } from "@/core";
 import { ClaudeAgent } from "@/adapters/claude/claude-agent";
+import { GmailMailSender } from "@/adapters/gmail/gmail-mail-sender";
 import { ClaudeCareerPageSource } from "@/adapters/claude/claude-career-page-source";
 import { ClaudeMessageWriter } from "@/adapters/claude/claude-message-writer";
 import { SystemClock } from "@/adapters/clock/system-clock";
@@ -34,12 +35,23 @@ function readProfileSeed(): ProfileSeed {
   return { targetProfile: readSeedTargetProfile(), aboutMe: readSeedAboutMe() };
 }
 
+/** Email sending is set up only when both the Gmail address and the app password are in the environment. */
+function gmailMailSender(): MailSender | undefined {
+  const address = process.env.GMAIL_ADDRESS?.trim();
+  // Google shows app passwords in groups of four separated by spaces; they are not part of the password.
+  const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
+  if (!address || !appPassword) return undefined;
+  const fromName = process.env.GMAIL_FROM_NAME?.trim() || null;
+  return new GmailMailSender({ address, appPassword, fromName });
+}
+
 export function openAppCore(): AppCore {
   const database = openDatabase(databasePath());
   const core = createJobHuntCore({
     jobAdSources: [new PlatsbankenJobAdSource(), new ClaudeCareerPageSource(), new ManualJobAdSource()],
     agent: new ClaudeAgent(),
     messageWriter: new ClaudeMessageWriter(),
+    mailSender: gmailMailSender(),
     clock: new SystemClock(),
     storage: createSqliteStorage(database),
     seed: readProfileSeed(),

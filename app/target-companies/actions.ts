@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { sharedAppCore } from "@/composition/shared-app-core";
-import { checkboxField, textField } from "../form-fields";
+import { checkboxField, textField } from "../shared/form-fields";
 
 function refreshEverything(): void {
   revalidatePath("/", "layout");

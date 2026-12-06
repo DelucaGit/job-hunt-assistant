@@ -7,7 +7,7 @@ import { InvalidEmailAddressError } from "@/core";
 import type { DailyRunStatus, StatusChange } from "@/core";
 import { knownContactTabPath } from "./contact-tab/contact-tabs";
 import type { ContactTabSlug } from "./contact-tab/contact-tabs";
-import type { FailedResult } from "./failed-result";
+import type { FailedResult } from "./shared/failed-result";
 
 export type DailyRunState =
   | { status: "idle" }

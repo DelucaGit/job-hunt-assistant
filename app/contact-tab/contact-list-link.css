@@ -1,0 +1,30 @@
+.contact-list-link {
+  display: grid;
+  grid-template-columns: var(--space-4) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-3);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.contact-list-link:hover {
+  background: var(--color-bg-hover);
+}
+
+.contact-list-link:focus-visible {
+  outline: none;
+  background: var(--color-bg-hover);
+  box-shadow:
+    inset var(--space-1) 0 0 var(--color-accent-primary),
+    var(--shadow-focus);
+}
+
+.contact-list-link[aria-current="page"]:focus-visible {
+  background: var(--color-bg-selected);
+}
+
+.contact-list-link[aria-current="page"] {
+  background: var(--color-bg-selected);
+}
