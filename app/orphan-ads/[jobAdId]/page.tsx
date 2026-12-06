@@ -1,6 +1,7 @@
 import { sharedAppCore } from "@/composition/shared-app-core";
 import { BackToListLink } from "../../shared/back-to-list-link";
 import { orphanAdsPath } from "../orphan-ad-paths";
+import { MarkSeenOnOpen } from "../mark-seen-on-open";
 import { OrphanAdReader } from "../orphan-ad-reader";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,12 @@ function OrphanAdContent({ jobAdId }: { jobAdId: string }) {
     );
   }
 
-  return <OrphanAdReader key={ad.id} ad={ad} />;
+  return (
+    <>
+      <OrphanAdReader key={ad.id} ad={ad} />
+      {ad.isUnseen && <MarkSeenOnOpen key={`seen-${ad.id}`} jobAdId={ad.id} />}
+    </>
+  );
 }
 
 export default async function OrphanAdPage({ params }: { params: Promise<{ jobAdId: string }> }) {

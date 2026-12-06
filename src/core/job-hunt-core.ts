@@ -38,7 +38,8 @@ export type JobHuntCore = {
   orphanAds(): OrphanAd[];
   /** The Orphan Ad with this Job Ad id, or null when that Job Ad is not (or no longer) in the Orphan Ads list. */
   orphanAd(jobAdId: number): OrphanAd | null;
-  markOrphanAdsSeen(jobAdIds: number[]): void;
+  /** Marks the Orphan Ad as opened, so it is no longer Unseen. */
+  markOrphanAdSeen(jobAdId: number): void;
   adContacts(): AdContact[];
   coldContacts(): ColdContact[];
   followUp(): TimedContact[];
@@ -95,8 +96,8 @@ export function createJobHuntCore(dependencies: JobHuntCoreDependencies): JobHun
     orphanAds: tabs.orphanAds,
     orphanAd: tabs.orphanAd,
 
-    markOrphanAdsSeen(jobAdIds) {
-      storage.markJobAdsSeen(jobAdIds, clock.now().toISOString());
+    markOrphanAdSeen(jobAdId) {
+      storage.markJobAdsSeen([jobAdId], clock.now().toISOString());
     },
 
     adContacts: tabs.adContacts,
