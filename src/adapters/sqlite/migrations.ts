@@ -137,6 +137,12 @@ const migrations: string[] = [
   `ALTER TABLE contacts ADD COLUMN seen_at TEXT;
    UPDATE contacts SET seen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`,
   `ALTER TABLE sent_messages ADD COLUMN message_id TEXT;`,
+  `CREATE TABLE ad_summaries (
+     job_ad_id INTEGER PRIMARY KEY REFERENCES job_ads (id) ON DELETE CASCADE,
+     summary TEXT NOT NULL,
+     summarized_text TEXT NOT NULL,
+     summarized_at TEXT NOT NULL
+   );`,
 ];
 
 export function migrate(database: DatabaseSync): void {

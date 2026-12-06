@@ -1,3 +1,4 @@
+import type { AdSummarizing } from "./ad-summarizing";
 import type { Company, TargetCompany } from "./company";
 import { withoutBlockedJobAds } from "./company-directory";
 import type { BlockedCompanyFilter, CompanyDirectory } from "./company-directory";
@@ -33,6 +34,7 @@ export type DailyRunnerDependencies = {
   companies: CompanyDirectory;
   profiles: Profiles;
   contacts: ContactTracking;
+  summarizing: AdSummarizing;
 };
 
 type ContactCandidate = {
@@ -68,7 +70,7 @@ function oneCandidatePerJobAd(candidates: ContactCandidate[]): ContactCandidate[
 }
 
 export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyRunner {
-  const { jobAdSources, agent, clock, storage, companies, profiles, contacts } = dependencies;
+  const { jobAdSources, agent, clock, storage, companies, profiles, contacts, summarizing } = dependencies;
   const { isSuppressedAt, searchForContact } = createContactFinding(agent, storage);
   const saveJobAd = createJobAdSaving(storage);
 
@@ -221,6 +223,12 @@ export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyR
     return added;
   }
 
+  // Last, once the run knows which ads are still Orphan Ads, so opening one shows its Ad Summary at once.
+  async function summarizeOrphanAds(blocked: BlockedCompanyFilter): Promise<void> {
+    const orphanAds = withoutBlockedJobAds(storage.listOrphanAds(), blocked).sort(profiles.ranking().compareJobAds);
+    await summarizing.summarizeMissing(orphanAds.map((jobAd) => jobAd.id));
+  }
+
   async function searchAndSave(): Promise<DailyRunResult> {
     contacts.applyRetention();
     contacts.enterDueFollowUps();
@@ -237,6 +245,7 @@ export function createDailyRunner(dependencies: DailyRunnerDependencies): DailyR
     const room = roomForNewContacts();
     const adContactsAdded = await addNewAdContacts(contactCandidates(openCandidates, blocked), room, seenAt);
     const coldContactsAdded = await addNewColdContacts(room - adContactsAdded, seenAt);
+    await summarizeOrphanAds(blocked);
     return { jobAdsFound: foundJobAds.length, contactsAdded: adContactsAdded + coldContactsAdded };
   }
 

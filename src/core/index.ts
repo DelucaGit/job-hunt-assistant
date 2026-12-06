@@ -3,6 +3,8 @@ export type { JobHuntCore, JobHuntCoreDependencies } from "./job-hunt-core";
 export type { ProfileSeed } from "./profiles";
 export type { ContactTabName, CountedTabName, StartTab, TabCount, TabCounts, TabName } from "./tabs";
 export type { AboutMe } from "./about-me";
+export { NothingToSummarizeError } from "./ad-summary";
+export type { AdSummary } from "./ad-summary";
 export type {
   DailyRunEnding,
   DailyRunRecord,
@@ -65,7 +67,7 @@ export type {
   WrittenMessage,
 } from "./message-draft";
 export type { VoiceExample } from "./voice";
-export type { Agent, Clock, JobAdSource, MailSender, MessageWriter, OutgoingEmail, Storage } from "./ports";
+export type { AdSummarizer, Agent, Clock, JobAdSource, MailSender, MessageWriter, OutgoingEmail, Storage } from "./ports";
 export {
   EmailNotSentError,
   EmailRejectedError,

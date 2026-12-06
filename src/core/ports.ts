@@ -1,4 +1,5 @@
 import type { AboutMe } from "./about-me";
+import type { AdSummary } from "./ad-summary";
 import type { Company, CompanyOrigin, CompanyStanding, FoundCompany, TargetCompany } from "./company";
 import type {
   AdContact,
@@ -28,6 +29,11 @@ export interface Agent {
   findTargetCompanies(targetProfile: TargetProfile): Promise<FoundCompany[]>;
   findColdContacts(company: Company): Promise<FoundColdContact[]>;
   readJobAdPage(url: string): Promise<JobAdPageReading>;
+}
+
+export interface AdSummarizer {
+  /** Summarizes a Job Ad from its stored text, which is never empty here. */
+  summarizeAd(jobAd: JobAd): Promise<AdSummary>;
 }
 
 export interface MessageWriter {
@@ -95,6 +101,9 @@ export interface Storage {
   savePastedProfile(contactId: number, text: string, pastedAt: string): void;
   deletePastedProfile(contactId: number): void;
   findPastedProfile(contactId: number): string | null;
+  saveAdSummary(jobAdId: number, summary: AdSummary, summarizedText: string, summarizedAt: string): void;
+  /** The last Ad Summary written for the Job Ad, with the ad text it was written from. */
+  findAdSummary(jobAdId: number): { summary: AdSummary; summarizedText: string } | null;
   loadTargetProfile(): TargetProfile | null;
   saveTargetProfile(targetProfile: TargetProfile): void;
   loadAboutMe(): AboutMe | null;

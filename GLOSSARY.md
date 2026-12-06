@@ -30,6 +30,10 @@ _Avoid_: Cold lead, prospect
 A Job Ad for which no Contact has been found.
 _Avoid_: Unmatched ad, ad without contact
 
+**Ad Summary**:
+The tasks, tech and spoken languages of a Job Ad, written by the agent from the ad's stored text, without the culture talk and the perks; written again when the text changes.
+_Avoid_: Abstract, digest, TL;DR
+
 **Unseen**:
 A Contact or Orphan Ad the user has not opened yet in its tab; shown as a dot, and counted as "N new" in the sidebar.
 _Avoid_: New (that is a Contact Status), unread, fresh
